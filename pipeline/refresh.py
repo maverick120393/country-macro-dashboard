@@ -65,6 +65,9 @@ def publish_dataset(name, payload, candidate):
         candidate.observations.to_csv(staged / f"{name}.csv", index=False)
         metadata_path = root / "metadata.json"
         metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+        published = pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")
+        for record in candidate.metadata.values():
+            record["published_at_utc"] = published
         metadata.update(candidate.metadata)
         (staged / "metadata.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
         for filename, dest in ((f"{name}.json.gz", "raw"), (f"{name}.csv", "processed"), ("metadata.json", "")):

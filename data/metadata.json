@@ -104,23 +104,61 @@
   "india_10y": {
     "first_obs": "2012-01-31",
     "frequency": "monthly",
-    "latest_obs": "2026-06-30",
-    "rows": 174,
-    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
+    "latest_obs": "2026-11-30",
+    "overlap": {
+      "checks": {
+        "2026-01-31": {
+          "absolute_difference": 0.0,
+          "handbook": 6.7797,
+          "recent": 6.7797
+        },
+        "2026-02-28": {
+          "absolute_difference": 0.0,
+          "handbook": 6.7119,
+          "recent": 6.7119
+        },
+        "2026-03-31": {
+          "absolute_difference": 0.0,
+          "handbook": 7.0782,
+          "recent": 7.0782
+        },
+        "2026-04-30": {
+          "absolute_difference": 0.0,
+          "handbook": 7.0796,
+          "recent": 7.0796
+        },
+        "2026-05-31": {
+          "absolute_difference": 0.0,
+          "handbook": 7.0267,
+          "recent": 7.0267
+        },
+        "2026-06-30": {
+          "absolute_difference": 0.0,
+          "handbook": 6.7362,
+          "recent": 6.7362
+        }
+      },
+      "handbook_through": "2026-06-30",
+      "max_absolute_difference": 0.0,
+      "tolerance": 5e-05
+    },
+    "rows": 179,
+    "source_url": "https://data.rbi.org.in/DBIE/#/dbie/home",
     "units": "% per annum",
     "validation": {
-      "age_days": 161,
+      "age_days": 8,
       "checked_on": "2026-12-08",
-      "freshness_anchor": "2026-06-30",
+      "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   },
   "india_cpi_linked": {
     "first_obs": "2012-01-01",
     "frequency": "monthly",
     "latest_obs": "2026-10-01",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
     "rows": 178,
     "source_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=cpi&tab=api",
     "units": "2024=100",
@@ -191,36 +229,75 @@
   "inr_per_usd": {
     "first_obs": "2012-01-01",
     "frequency": "monthly",
-    "latest_obs": "2026-06-01",
-    "rows": 174,
-    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
+    "latest_obs": "2026-11-01",
+    "overlap": {
+      "checks": {
+        "2026-01-01": {
+          "absolute_difference": 1.499999999055035e-05,
+          "handbook": 90.7991,
+          "recent": 90.799085
+        },
+        "2026-02-01": {
+          "absolute_difference": 4.736842105046435e-05,
+          "handbook": 90.7308,
+          "recent": 90.73084736842105
+        },
+        "2026-03-01": {
+          "absolute_difference": 0.0,
+          "handbook": 92.7608,
+          "recent": 92.7608
+        },
+        "2026-04-01": {
+          "absolute_difference": 4.2105263162284245e-05,
+          "handbook": 93.5502,
+          "recent": 93.55024210526317
+        },
+        "2026-05-01": {
+          "absolute_difference": 0.0,
+          "handbook": 95.5975,
+          "recent": 95.5975
+        },
+        "2026-06-01": {
+          "absolute_difference": 4.761904762062841e-05,
+          "handbook": 94.9695,
+          "recent": 94.96954761904762
+        }
+      },
+      "handbook_through": "2026-06-01",
+      "max_absolute_difference": 4.761904762062841e-05,
+      "tolerance": 5e-05
+    },
+    "rows": 179,
+    "source_url": "https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx",
     "units": "\u20b9 per US dollar",
     "validation": {
-      "age_days": 161,
+      "age_days": 8,
       "checked_on": "2026-12-08",
-      "freshness_anchor": "2026-06-30",
+      "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   },
   "oil_inr": {
     "first_obs": "2012-01-01",
     "frequency": "monthly",
-    "latest_obs": "2026-06-01",
-    "rows": 174,
+    "latest_obs": "2026-11-01",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
+    "rows": 179,
     "source_url": "https://ppac.gov.in/prices/international-prices-of-crude-oil",
     "units": "\u20b9/barrel",
     "validation": {
-      "age_days": 161,
+      "age_days": 8,
       "checked_on": "2026-12-08",
-      "freshness_anchor": "2026-06-30",
+      "freshness_anchor": "2026-11-30",
       "jump_dates": [
         "2026-03-01",
-        "2026-06-01"
+        "2026-09-01",
+        "2026-11-01"
       ],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   },
   "rbi_repo": {
@@ -243,6 +320,7 @@
     "first_obs": "2012-01-31",
     "frequency": "monthly",
     "latest_obs": "2026-10-31",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
     "rows": 178,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
     "units": "percentage points",
@@ -259,6 +337,7 @@
     "first_obs": "2012-01-31",
     "frequency": "monthly",
     "latest_obs": "2026-11-30",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
     "rows": 179,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
     "units": "% per annum",
@@ -274,19 +353,20 @@
   "rer": {
     "first_obs": "2012-01-01",
     "frequency": "monthly",
-    "latest_obs": "2026-06-01",
-    "rows": 173,
-    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
+    "latest_obs": "2026-10-01",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
+    "rows": 177,
+    "source_url": "https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx",
     "units": "sample mean=100",
     "validation": {
-      "age_days": 161,
+      "age_days": 38,
       "checked_on": "2026-12-08",
-      "freshness_anchor": "2026-06-30",
+      "freshness_anchor": "2026-10-31",
       "jump_dates": [],
       "missing_periods": [
         "2025-10"
       ],
-      "stale": true
+      "stale": false
     }
   },
   "trade_balance": {
@@ -422,33 +502,35 @@
   "yield_ratio": {
     "first_obs": "2012-01-31",
     "frequency": "monthly",
-    "latest_obs": "2026-06-30",
-    "rows": 174,
-    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
+    "latest_obs": "2026-11-30",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
+    "rows": 179,
+    "source_url": "https://data.rbi.org.in/DBIE/#/dbie/home",
     "units": "ratio",
     "validation": {
-      "age_days": 161,
+      "age_days": 8,
       "checked_on": "2026-12-08",
-      "freshness_anchor": "2026-06-30",
+      "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   },
   "yield_spread": {
     "first_obs": "2012-01-31",
     "frequency": "monthly",
-    "latest_obs": "2026-06-30",
-    "rows": 174,
-    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
+    "latest_obs": "2026-11-30",
+    "published_at_utc": "2026-12-08T12:39:39+00:00",
+    "rows": 179,
+    "source_url": "https://data.rbi.org.in/DBIE/#/dbie/home",
     "units": "percentage points",
     "validation": {
-      "age_days": 161,
+      "age_days": 8,
       "checked_on": "2026-12-08",
-      "freshness_anchor": "2026-06-30",
+      "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   }
 }

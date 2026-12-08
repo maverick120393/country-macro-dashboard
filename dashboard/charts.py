@@ -65,4 +65,23 @@ def oil_chart(data, window):
         chart.add_vline(x=marker, line_color="#888888", line_dash="dot")
         chart.add_annotation(x=marker, y=1, yref="paper", showarrow=False, xanchor="right",
                              text="Basket mix changed")
+    annotate_events(chart, series.iloc[:, 0], {"2026-03-01": "Gulf supply disruption and basket change",
+                                              "2026-11-01": "Gulf export recovery eased price pressure"})
     return chart
+
+
+def annotate_events(chart, values, events):
+    """Place event markers on observed points inside the selected chart window."""
+    if not len(chart.data[0].x):
+        return
+    start, end = chart.data[0].x[0], chart.data[0].x[-1]
+    dates, messages = [], []
+    for day, message in events.items():
+        date = pd.Timestamp(day)
+        if start <= date <= end and date in values.index:
+            dates.append(date)
+            messages.append(message)
+    if dates:
+        chart.add_scatter(x=dates, y=values.loc[dates], mode="markers", name="Events",
+                          marker=dict(symbol="diamond-open", size=10, color="#B66936", line_width=2),
+                          text=messages, hovertemplate="%{text}<extra></extra>", showlegend=False)

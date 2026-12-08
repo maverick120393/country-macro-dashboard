@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import CPI_CORE_NOTE, inflation_chart, oil_chart, rates_chart
+from dashboard.charts import CPI_CORE_NOTE, annotate_events, inflation_chart, oil_chart, rates_chart
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC_PAGE
 from pipeline.sources.rbi import FX_NOTE, HANDBOOK, YIELD_NOTE
@@ -43,6 +43,13 @@ if cpi_path.exists():
                 if chart.data[0].x[0] <= day <= chart.data[0].x[-1]:
                     chart.add_vline(x=day, line_dash="dash", line_color="#888888")
                     chart.add_annotation(x=day, y=1, yref="paper", text="GDP base changed", showarrow=False)
+            annotate_events(chart, gdp.value, {
+                "2020-04-01": "National lockdown",
+                "2020-07-01": "Reopening narrowed the contraction",
+                "2021-04-01": "Comparison with the lockdown quarter",
+                "2021-07-01": "The year-earlier comparison strengthened",
+                "2022-04-01": "Recovery from the second-wave quarter",
+            })
             st.plotly_chart(chart, width="stretch")
             st.caption(f"{gdp.fiscal_quarter.iloc[-1]} · {gdp.value.iloc[-1]:.1f}% YoY · "
                        f"[MoSPI quarterly levels]({gdp.source_url.iloc[-1]})")
@@ -51,6 +58,8 @@ if cpi_path.exists():
         st.subheader("Inflation")
         st.plotly_chart(inflation_chart(cpi, window or "5Y"), width="stretch")
         st.caption(CPI_CORE_NOTE)
+        st.caption("Missing vehicle-fuel observations leave gaps in March–May 2020 and in "
+                   "the corresponding year-over-year comparisons in March–May 2021.")
         latest = pd.to_datetime(cpi.date.max()).strftime("%B %Y")
         st.caption(f"Monthly · Latest observation {latest} · Headline CPI and weighted core, "
                    f"year-over-year change · [MoSPI / NSO]({PORTAL})")
@@ -91,6 +100,8 @@ if derived_path.exists():
         st.plotly_chart(figure, width="stretch")
         st.caption(f"Monthly · Through {rer.index[-1]:%B %Y} · Above 100 means the rupee is expensive "
                    "relative to its sample history. Below 100 means it is cheap relative to that history.")
+        st.caption("October 2025 is blank because BLS could not publish the all-items US CPI "
+                   "during the federal shutdown. [BLS shutdown notice](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm)")
         st.caption(FX_NOTE)
         st.caption(f"Reciprocal of ₹ per US dollar × India CPI / US CPI, rebased to mean 100. "
                    f"[RBI]({rer.source_url.iloc[-1]}) · [MoSPI]({PORTAL}) · "
@@ -123,6 +134,7 @@ if weo_path.exists():
             plotted = pd.concat([actuals.value.rename("Actual"), pd.concat([actuals.value.tail(1),
                                  estimates.value]).rename("Estimate / projection")], axis=1).loc[start:]
             figure = rates_chart(plotted, "Max", "% of GDP")
+            annotate_events(figure, values.value, {"2020-04-01": "Pandemic fiscal support and lower output"})
             figure.add_vline(x=estimates.index[0], line_dash="dash")
             figure.update_xaxes(tickmode="array", tickvals=plotted.index[::max(1, len(plotted)//7)],
                                 ticktext=values.fiscal_year.loc[plotted.index[::max(1, len(plotted)//7)]])
@@ -171,8 +183,11 @@ if oil_path.exists():
             show_stale("oil_inr", "INR conversion inputs")
             converted = inr_oil_price(oil, fx).to_frame()
             converted.index = pd.to_datetime(converted.index)
-            st.plotly_chart(rates_chart(converted, st.session_state.get("history") or "5Y",
-                                        "₹ per barrel"), width="stretch")
+            fig = rates_chart(converted, st.session_state.get("history") or "5Y", "₹ per barrel")
+            annotate_events(fig, converted.iloc[:, 0], {"2026-03-01": "Supply disruption and new basket mix",
+                                                       "2026-06-01": "Crude prices fell during the June ceasefire",
+                                                       "2026-11-01": "Gulf exports recovered from earlier disruptions"})
+            st.plotly_chart(fig, width="stretch")
             st.caption(f"USD per barrel × ₹ per US dollar · Through {converted.index[-1]:%B %Y} · "
                        f"₹{converted.iloc[-1, 0]:,.2f} per barrel · [RBI FX]({fx.source_url.iloc[-1]})")
             st.caption(FX_NOTE)

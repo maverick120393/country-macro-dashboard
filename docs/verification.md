@@ -107,3 +107,41 @@ December 8, 2026. All 70 local tests passed on Python 3.12, including one releas
 | yield_spread | RBI + US Treasury | HTML + XML API | 2012-01-31 | 2026-06-30 | 174 | Pass | Stale |
 
 Fiscal coverage ends at the last projection in FY2031–32. The latest actual is FY2024–25 for both series. Dates identify the fiscal year or quarter by its first day and month-end financial series by calendar month-end. The RER and US CPI omit October 2025. Core CPI omits March–May 2020 and the three corresponding YoY comparisons in 2021. The latest ingested Handbook tables for FX and yields end in June 2026, which also limits the four derived series that need them.
+
+## Core inflation comparison, January–October 2026
+
+Across the ten published RBI comparisons above, the **mean absolute gap is 0.010965 percentage points**. The **maximum is 0.045040 percentage points** in January (computed 3.654960%, RBI 3.7%). Both statistics use the unrounded computed values and RBI's published precision. Rounded inputs affect how precisely either series can be compared.
+
+## Review of the twelve movements flagged in the Phase 4 snapshot
+
+Changes in GDP growth are changes in the YoY growth rate between adjacent quarters. Fiscal changes are percentage points of GDP. The source observations are retained for every flag.
+
+| Series and period | Previous → current | Event or arithmetic behind the movement |
+| --- | ---: | --- |
+| GDP, Q1 FY2020–21 | +2.94% → −23.13% | The national lockdown curtailed production and in-person activity. [IMF Article IV](https://www.imf.org/-/media/files/publications/cr/2021/english/1indea2021001.pdf#page=11) |
+| GDP, Q2 FY2020–21 | −23.13% → −5.84% | Activity resumed as mobility recovered. Output remained below its year-earlier level. [IMF Article IV](https://www.imf.org/-/media/files/publications/cr/2021/english/1indea2021001.pdf#page=11) |
+| GDP, Q1 FY2021–22 | +3.29% → +22.63% | The YoY denominator was the national-lockdown quarter. [MoSPI quarterly data](https://api.mospi.gov.in/nas) |
+| GDP, Q2 FY2021–22 | +22.63% → +9.87% | The comparison moved to a quarter when the economy had already partly reopened. [MoSPI quarterly data](https://api.mospi.gov.in/nas) |
+| GDP, Q1 FY2022–23 | +4.45% → +13.49% | Recovery was measured against the second COVID wave. RBI identified a favourable base effect. [RBI Bulletin](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=21269) |
+| Fiscal balance, FY2020–21 | −7.85% → −13.15% of GDP | Revenue fell and pandemic support increased borrowing. [IMF Article IV](https://www.imf.org/-/media/files/publications/cr/2021/english/1indea2021001.pdf#page=17) |
+| Government debt, FY2020–21 | 76.54% → 90.39% of GDP | The larger deficit raised borrowing while the contraction reduced the GDP denominator. [IMF Article IV](https://www.imf.org/-/media/files/publications/cr/2021/english/1indea2021001.pdf#page=54) |
+| Oil, October 2008 | $96.81 → $69.12/bbl | The global financial crisis weakened oil demand. This flag is in the stored history before the chart's January 2012 start. [Congressional Research Service](https://www.everycrsreport.com/reports/R40187.html) |
+| Oil, March 2026 | $69.01 → $113.49/bbl | Gulf supply disruptions coincided with the sour-to-sweet composition change. The series alone cannot identify the contribution of each. [RBI Monetary Policy Report](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24513) · [PPAC](https://ppac.gov.in/prices/international-prices-of-crude-oil) |
+| Oil, November 2026 | $119.91 → $93.28/bbl | Recovering Gulf exports eased physical supply tightness after the October price spike. [IEA November oil market report](https://www.iea.org/reports/oil-market-report-november-2026) |
+| Oil in rupees, March 2026 | ₹6,260.92 → ₹10,527.42/bbl | The dollar oil shock and basket change reached the rupee series. A weaker monthly-average rupee amplified the rise. [PPAC](https://ppac.gov.in/prices/international-prices-of-crude-oil) · [RBI](https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx) |
+| Oil in rupees, June 2026 | ₹10,155.32 → ₹7,903.36/bbl | Physical oil prices fell as the June ceasefire raised expectations of restored Hormuz flows. The rupee strengthened slightly against the dollar. [IEA July oil market report](https://www.iea.org/files/b63ffd2e-418a-44be-8bfd-936c2e0cc48c/-10JULY2026_OilMarketReport.pdf#page=56) |
+
+## RBI source overlap and switch
+
+| 2026 month | Handbook ₹/USD | RBI daily mean ₹/USD | Handbook India 10Y, % | DBIE India 10Y, % |
+| --- | ---: | ---: | ---: | ---: |
+| January | 90.7991 | 90.799085 | 6.7797 | 6.7797 |
+| February | 90.7308 | 90.730847 | 6.7119 | 6.7119 |
+| March | 92.7608 | 92.760800 | 7.0782 | 7.0782 |
+| April | 93.5502 | 93.550242 | 7.0796 | 7.0796 |
+| May | 95.5975 | 95.597500 | 7.0267 | 7.0267 |
+| June | 94.9695 | 94.969548 | 6.7362 | 6.7362 |
+
+The FX maximum absolute difference was ₹0.00004762 per dollar in June. The maximum yield difference was 0.0000 percentage points. Both passed the 0.00005 native-unit tolerance. The November DBIE table reports 7.3398%. Publication rows in the table determine coverage, including when the search catalogue lags the underlying report. [RBI FX Handbook](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030) · [RBI daily FX](https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx) · [RBI SGL Handbook](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003) · [RBI DBIE](https://data.rbi.org.in/DBIE/#/dbie/home)
+
+After the source switch, the spread and gross yield ratio end in November 2026 at 2.4098 percentage points and 1.022966. INR oil ends in November at ₹8,735.70/barrel. RER ends in October at 83.3104, the latest month with both CPI levels. All 24 series passed the December 8 freshness check. Extending FX introduced one additional jump in INR oil in November (₹11,452.16 to ₹8,735.70), reflecting the already flagged dollar-price decline and a firmer rupee. This brings the current total to 13.

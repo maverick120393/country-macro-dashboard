@@ -110,8 +110,9 @@ def fetch_yield():
     latest = re.search(r'href=["\']?PublicationsView\.aspx\?id=(\d+)["\']?>\s*Table\s+\d+\s*:\s*Month.end Yield of SGL Transactions in Government Dated Securities', index, re.I)
     if not latest:
         raise ValueError("Current RBI Handbook SGL table is missing")
-    return {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
+    handbook = {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
             for i in dict.fromkeys((*VINTAGES, int(latest[1])))}
+    return {"handbook": handbook, "dbie": fetch_dbie_yield()}
 
 
 def parse_yield(document):
@@ -137,18 +138,25 @@ def parse_yield(document):
 
 
 def build_yield(documents):
+    recent = documents.get("dbie")
+    documents = documents.get("handbook", documents)
     by_month = {}
     # Newer published Handbook editions supersede overlapping older estimates.
     for url in sorted(documents, key=lambda u: int(u.split("id=")[1])):
         for date, value in parse_yield(documents[url]).items():
             if date >= "2012-01-01":
                 by_month[date] = (value, url)
+    overlap = None
+    if recent is not None:
+        overlap = extend_history(by_month, parse_dbie_yield(recent), DBIE, "2026-01-31")
     rows = [[day, "india_10y", value, "% per annum", "monthly", "Reserve Bank of India", url,
              YIELD_NOTE] for day, (value, url) in sorted(by_month.items())]
     candidate = prepare(pd.DataFrame(rows, columns=COLUMNS))
     dates = pd.DatetimeIndex(candidate.observations.date)
     if not dates.equals(pd.date_range("2012-01-31", dates.max(), freq="ME")):
         raise ValueError("Missing month in RBI ten-year yield history")
+    if overlap:
+        candidate.metadata["india_10y"]["overlap"] = overlap
     return candidate
 
 
@@ -161,8 +169,9 @@ def fetch_fx():
     if not latest:
         raise ValueError("Missing monthly exchange-rate table in RBI Handbook")
     vintages = (17341, 18667, 19933, 22006, 24030, int(latest[1]))
-    return {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
+    handbook = {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
             for i in dict.fromkeys(vintages)}
+    return {"handbook": handbook, "daily": fetch_daily_fx()}
 
 
 def parse_fx(document):
@@ -188,14 +197,141 @@ def parse_fx(document):
 
 
 def build_fx(documents):
+    daily = documents.get("daily")
+    documents = documents.get("handbook", documents)
     values = {}
     for url in sorted(documents, key=lambda u: int(u.split("id=")[1])):
         for day, value in parse_fx(documents[url]).items():
             if day >= "2012-01-01":
                 values[day] = (value, url)
+    overlap = None
+    if daily is not None:
+        overlap = extend_history(values, monthly_fx(daily), FX_ARCHIVE, "2026-01-01")
     dates = pd.DatetimeIndex(sorted(values))
     if not dates.equals(pd.date_range("2012-01-01", dates.max(), freq="MS")):
         raise ValueError("Missing month in RBI FX history")
     rows = [[d, "inr_per_usd", v, "₹ per US dollar", "monthly", "Reserve Bank of India", url, FX_NOTE]
             for d, (v, url) in sorted(values.items())]
-    return prepare(pd.DataFrame(rows, columns=COLUMNS))
+    result = prepare(pd.DataFrame(rows, columns=COLUMNS))
+    if overlap:
+        result.metadata["inr_per_usd"]["overlap"] = overlap
+    return result
+
+
+FX_ARCHIVE = "https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx"
+DBIE = "https://data.rbi.org.in/DBIE/#/dbie/home"
+SGL_TITLE = "Month-end Yield of SGL Transactions in Government Dated Securities for Various Maturities"
+
+
+def extend_history(history, recent, url, first_check):
+    """Check six common months at the two tables' published rounding precision."""
+    end = max(history)
+    freq = "MS" if first_check.endswith("-01") else "ME"
+    months = pd.date_range(first_check, periods=6, freq=freq)
+    checks = {}
+    for d in months.strftime("%Y-%m-%d"):
+        if d not in history or d not in recent:
+            raise ValueError(f"Missing RBI overlap month {d}")
+        difference = abs(recent[d] - history[d][0])
+        if difference > 0.00005 + 1e-10:
+            raise ValueError(f"Incompatible RBI observations for {d}: difference {difference}")
+        checks[d] = {"handbook": history[d][0], "recent": recent[d], "absolute_difference": difference}
+    for d, value in recent.items():
+        if d > end:
+            history[d] = (value, url)
+    return {"handbook_through": end, "tolerance": 0.00005, "checks": checks,
+            "max_absolute_difference": max(v["absolute_difference"] for v in checks.values())}
+
+
+class ArchiveForm(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.fields = {}
+
+    def handle_starttag(self, tag, attrs):
+        data = dict(attrs)
+        if tag == "input" and data.get("type") == "hidden" and data.get("name"):
+            self.fields[data["name"]] = data.get("value", "")
+
+
+def fetch_daily_fx():
+    from urllib.request import build_opener, HTTPCookieProcessor, Request
+    from urllib.parse import urlencode
+    from http.cookiejar import CookieJar
+    end = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None).replace(day=1) - pd.Timedelta(days=1)
+    tables = {}
+    for year in range(2026, end.year + 1):
+        start = pd.Timestamp(year, 1, 1)
+        until = min(end, pd.Timestamp(year, 12, 31))
+        client = build_opener(HTTPCookieProcessor(CookieJar()))
+        with client.open(FX_ARCHIVE, timeout=60) as response:
+            form = ArchiveForm()
+            form.feed(response.read().decode("utf-8-sig"))
+        form.fields.update(chkUSD="on", txtFromDate=start.strftime("%d/%m/%Y"),
+                           txtToDate=until.strftime("%d/%m/%Y"), btnSubmit=" GO ")
+        request = Request(FX_ARCHIVE, data=urlencode(form.fields).encode(), headers={"Referer": FX_ARCHIVE})
+        with client.open(request, timeout=60) as response:
+            document = response.read().decode("utf-8-sig")
+        table = re.search(r'<table\b[^>]*class="tablebg"[^>]*>\s*<tr><td[^>]*><b>Date</b>.*?</table>',
+                          document, re.I | re.S)
+        if not table:
+            raise ValueError("RBI daily USD reference-rate table missing")
+        tables[until.date().isoformat()] = table[0]
+    return tables
+
+
+def monthly_fx(tables):
+    quotes = {}
+    for until, document in tables.items():
+        table = TableRows()
+        table.feed(document)
+        if not table.rows or table.rows[0] != ["Date", "USD (INR / 1 USD)"]:
+            raise ValueError("Unexpected reference-rate quotation")
+        for day, value in table.rows[1:]:
+            date = datetime.strptime(day, "%d/%m/%Y").date()
+            if date in quotes or date.isoformat() > until or date.year != int(until[:4]):
+                raise ValueError(f"Unexpected daily FX date {date}")
+            quotes[date] = float(value)
+    daily = pd.Series(quotes, dtype=float)
+    daily.index = pd.to_datetime(daily.index)
+    grouped = daily.sort_index().resample("MS")
+    averages = grouped.mean()
+    if averages.empty or (grouped.count() < 12).any() or averages.index.max().to_period("M") != pd.Period(max(tables), "M"):
+        raise ValueError("RBI archive returned incomplete monthly FX coverage")
+    return dict(zip(averages.index.strftime("%Y-%m-%d"), averages))
+
+
+def fetch_dbie_yield():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.set_default_timeout(90000)
+        page.goto(DBIE, wait_until="domcontentloaded")
+        search = page.get_by_placeholder("Search", exact=True)
+        search.fill("Yield of SGL Transactions")
+        search.press("Enter")
+        with page.expect_popup(timeout=120000) as opened:
+            page.get_by_text(SGL_TITLE, exact=True).click()
+        report = opened.value
+        frame = report.frame_locator('iframe[name="openDocChildFrame"]')
+        frame.get_by_text(SGL_TITLE, exact=True).first.wait_for(timeout=120000)
+        grid = frame.get_by_text("10 Years", exact=True).first.locator("xpath=ancestor::table[1]")
+        rows = grid.evaluate("(table) => Array.from(table.rows, r => Array.from(r.cells, c => c.innerText.trim()))")
+        browser.close()
+    return rows
+
+
+def parse_dbie_yield(rows):
+    if not rows or rows[0] != ["Year/Month", "Term to maturity"] or rows[1].count("10 Years") != 1:
+        raise ValueError("Unexpected RBI SGL maturity table")
+    col = rows[1].index("10 Years")
+    result = {}
+    for cells in rows[2:]:
+        day = pd.Timestamp(datetime.strptime(cells[0], "%b-%Y")) + pd.offsets.MonthEnd(0)
+        key = day.date().isoformat()
+        if key in result:
+            raise ValueError(f"Duplicate DBIE month {key}")
+        result[key] = float(cells[col])
+    return result

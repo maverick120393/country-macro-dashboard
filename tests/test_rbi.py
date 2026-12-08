@@ -79,3 +79,30 @@ def test_fx_fixture_selects_usd_average_and_inverts_for_oil_units():
     converted = inr_oil_price(oil, fx)
     assert list(converted.index) == ["2012-01-01"]
     assert converted.iloc[0] == pytest.approx(110.47 * 51.3392)
+
+
+def test_recent_rbi_sources_reproduce_six_handbook_months():
+    from pipeline.sources.rbi import build_fx, build_yield
+
+    root = Path(__file__).resolve().parents[1] / "data/raw"
+    for name, parse, series in (("fx", build_fx, "inr_per_usd"), ("india_10y", build_yield, "india_10y")):
+        raw = json.loads(gzip.decompress((root / f"{name}.json.gz").read_bytes()))
+        result = parse(raw)
+        overlap = result.metadata[series]["overlap"]
+        assert len(overlap["checks"]) == 6
+        assert overlap["max_absolute_difference"] <= overlap["tolerance"] + 1e-10
+        assert result.metadata[series]["latest_obs"] >= "2026-11-01"
+        assert result.observations.loc[result.observations.date.str.startswith("2026-06"), "source_url"].item().endswith(
+            "24030" if name == "fx" else "24003")
+
+
+def test_incompatible_rbi_source_cannot_replace_history():
+    from pipeline.sources.rbi import extend_history
+
+    months = [f"2026-{m:02d}-01" for m in range(1, 7)]
+    history = {m: (90., "handbook") for m in months}
+    recent = {m: 90. for m in months}
+    recent[months[2]] += .001
+    with pytest.raises(ValueError, match="Incompatible"):
+        extend_history(history, recent, "archive", months[0])
+    assert all(v == (90., "handbook") for v in history.values())
