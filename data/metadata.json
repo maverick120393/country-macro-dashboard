@@ -1,0 +1,18 @@
+{
+  "cpi_core_yoy": {
+    "first_obs": "2015-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 136,
+    "source_url": "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=0&limit=100&page=1",
+    "units": "% YoY"
+  },
+  "cpi_headline_yoy": {
+    "first_obs": "2012-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 178,
+    "source_url": "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=0&limit=100&page=1",
+    "units": "% YoY"
+  }
+}

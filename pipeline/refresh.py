@@ -47,3 +47,33 @@ def prepare(frame: pd.DataFrame) -> Candidate:
             "frequency": rows["frequency"].iloc[-1],
         }
     return Candidate(frame, result)
+
+
+def refresh_cpi(snapshot=None):
+    """Replay a raw snapshot or obtain a new release. Validate before writing."""
+    import gzip
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from pipeline.sources.mospi import build_cpi, fetch_cpi
+
+    root = Path(__file__).resolve().parents[1] / "data"
+    payload = fetch_cpi() if snapshot is None else snapshot
+    candidate = build_cpi(payload)
+    raw = gzip.compress(json.dumps(payload, separators=(",", ":")).encode(), mtime=0)
+    with TemporaryDirectory(dir=root) as stage:
+        staged = Path(stage)
+        (staged / "cpi.json.gz").write_bytes(raw)
+        candidate.observations.to_csv(staged / "cpi.csv", index=False)
+        metadata_path = root / "metadata.json"
+        metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+        metadata.update(candidate.metadata)
+        (staged / "metadata.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
+        for name, dest in (("cpi.json.gz", "raw"), ("cpi.csv", "processed"), ("metadata.json", "")):
+            (staged / name).replace(root / dest / name)
+    return candidate
+
+
+if __name__ == "__main__":
+    refresh_cpi()

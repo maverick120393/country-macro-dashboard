@@ -14,3 +14,20 @@ MoSPI's November 30, 2026 quarterly GDP release reports year-over-year changes a
 Checked December 8, 2026. [MoSPI release, Statement 2](https://www.mospi.gov.in/uploads/release_calendar/1796035887893_Press_Note_on_GDP_Estimates_for_Q2_2026-27.pdf#page=11)
 
 The original release is stored in `tests/fixtures/mospi_gdp_q2_fy2026_27.pdf` (SHA-256 `38d4f22a494648a076ece7a494f6eb0b647a0ac1b86ccaf007c0256eb7ac2e89`). Run `python -m pytest -q tests/test_mospi_pdf.py` to reproduce the comparison. This checks extraction for that release layout. Verification of dashboard observations begins after ingestion.
+
+## All-India Combined core inflation
+
+Comparison of all ten 2024-basket YoY observations in the December 8, 2026 snapshot. Figures are percent YoY, with differences in percentage points. The RBI comparison uses the latest listed bulletin vintage for each month or the January figure at the precision stated in the monetary policy report. The calculation uses MoSPI's published, rounded component indices. The old-basket series and historical RBI publications use different transport-fuel exclusions in some vintages and require separate comparison.
+
+| Month | Dashboard | RBI | Dashboard minus RBI | Source |
+| --- | ---: | ---: | ---: | --- |
+| 2026-01 | 3.6550 | 3.7 | -0.0450 | [RBI](https://www.rbi.org.in/Scripts/PublicationsView.aspx?Id=23800) |
+| 2026-02 | 3.6932 | 3.7 | -0.0068 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24132) |
+| 2026-03 | 3.6692 | 3.66 | +0.0092 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24199) |
+| 2026-04 | 3.7114 | 3.7 | +0.0114 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24264) |
+| 2026-05 | 3.9095 | 3.89 | +0.0195 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24328) |
+| 2026-06 | 3.8987 | 3.9 | -0.0013 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24400) |
+| 2026-07 | 3.8669 | 3.87 | -0.0031 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24471) |
+| 2026-08 | 4.1492 | 4.16 | -0.0108 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24542) |
+| 2026-09 | 4.3312 | 4.33 | +0.0012 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24613) |
+| 2026-10 | 4.5086 | 4.51 | -0.0014 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24613) |

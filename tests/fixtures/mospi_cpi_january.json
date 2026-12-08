@@ -1,0 +1,411 @@
+{
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2012&level=Group&state_code=99&sector_code=3&series=Back&subgroup_code=0.99&limit=100&page=1": {
+    "statusCode": true,
+    "data": [
+      {
+        "baseyear": "2012",
+        "year": 2012,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "General",
+        "subgroup": "General-Overall",
+        "index": "95.1",
+        "inflation": "6.26",
+        "status": "F"
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2012&level=Group&state_code=99&sector_code=3&series=Current&subgroup_code=0.99%2C1.99%2C5.99&limit=100&page=1": {
+    "statusCode": true,
+    "data": [
+      {
+        "baseyear": "2012",
+        "year": 2025,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "Fuel and Light",
+        "subgroup": "Fuel and Light-Overall",
+        "index": "178.2",
+        "inflation": "-1.49",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2025,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "Food and Beverages",
+        "subgroup": "Food and Beverages-Overall",
+        "index": "200.9",
+        "inflation": "5.68",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2025,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "General",
+        "subgroup": "General-Overall",
+        "index": "193.4",
+        "inflation": "4.26",
+        "status": "F"
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2012&level=Group&state_code=99&sector_code=3&series=Current&subgroup_code=0.99%2C1.99%2C5.99&limit=100&page=4": {
+    "statusCode": true,
+    "data": [
+      {
+        "baseyear": "2012",
+        "year": 2015,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "Fuel and Light",
+        "subgroup": "Fuel and Light-Overall",
+        "index": "116.5",
+        "inflation": "3.83",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2015,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "Food and Beverages",
+        "subgroup": "Food and Beverages-Overall",
+        "index": "123.1",
+        "inflation": "6.30",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2015,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "General",
+        "subgroup": "General-Overall",
+        "index": "119.5",
+        "inflation": "5.19",
+        "status": "F"
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2012&level=Group&state_code=99&sector_code=3&series=Current&subgroup_code=0.99%2C1.99%2C5.99&limit=100&page=5": {
+    "statusCode": true,
+    "data": [
+      {
+        "baseyear": "2012",
+        "year": 2014,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "Fuel and Light",
+        "subgroup": "Fuel and Light-Overall",
+        "index": "112.2",
+        "inflation": "6.35",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2014,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "Food and Beverages",
+        "subgroup": "Food and Beverages-Overall",
+        "index": "115.8",
+        "inflation": "9.66",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2014,
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "group": "General",
+        "subgroup": "General-Overall",
+        "index": "113.6",
+        "inflation": "8.60",
+        "status": "F"
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2012&level=Item&series=Current&item_code=6.1.03.2.1.01.0%2C6.1.03.2.1.02.0&limit=100&page=1": {
+    "statusCode": true,
+    "data": [
+      {
+        "baseyear": "2012",
+        "year": 2025,
+        "month": "January",
+        "item": "Diesel for Vehicle",
+        "index": "188.8",
+        "inflation": "-2.07",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2025,
+        "month": "January",
+        "item": "Petrol for Vehicle",
+        "index": "140.1",
+        "inflation": "-1.89",
+        "status": "F"
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2012&level=Item&series=Current&item_code=6.1.03.2.1.01.0%2C6.1.03.2.1.02.0&limit=100&page=3": {
+    "statusCode": true,
+    "data": [
+      {
+        "baseyear": "2012",
+        "year": 2015,
+        "month": "January",
+        "item": "Diesel for Vehicle",
+        "index": "112.9",
+        "inflation": "-6.92",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2015,
+        "month": "January",
+        "item": "Petrol for Vehicle",
+        "index": "91.6",
+        "inflation": "-14.63",
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2014,
+        "month": "January",
+        "item": "Diesel for Vehicle",
+        "index": "121.3",
+        "inflation": null,
+        "status": "F"
+      },
+      {
+        "baseyear": "2012",
+        "year": 2014,
+        "month": "January",
+        "item": "Petrol for Vehicle",
+        "index": "107.3",
+        "inflation": null,
+        "status": "F"
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=0&limit=100&page=1": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2026",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "CPI (General)",
+        "group": null,
+        "class": null,
+        "sub_class": null,
+        "item": null,
+        "code": null,
+        "index": "104.45",
+        "inflation": "2.74",
+        "imputation": null
+      },
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2025",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "CPI (General)",
+        "group": null,
+        "class": null,
+        "sub_class": null,
+        "item": null,
+        "code": null,
+        "index": "101.67",
+        "inflation": null,
+        "imputation": null
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=1&limit=100&page=20": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2026",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Food and beverages",
+        "group": null,
+        "class": null,
+        "sub_class": null,
+        "item": null,
+        "code": "01",
+        "index": "104.03",
+        "inflation": "2.11",
+        "imputation": null
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=1&limit=100&page=46": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2025",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Food and beverages",
+        "group": null,
+        "class": null,
+        "sub_class": null,
+        "item": null,
+        "code": "01",
+        "index": "101.87",
+        "inflation": null,
+        "imputation": null
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&group_code=11&limit=100&page=2": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2026",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Housing, water, electricity, gas and other fuels",
+        "group": "Electricity, gas and other fuels",
+        "class": null,
+        "sub_class": null,
+        "item": null,
+        "code": "04.5",
+        "index": "100.49",
+        "inflation": "0.16",
+        "imputation": null
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&group_code=11&limit=100&page=5": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2025",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Housing, water, electricity, gas and other fuels",
+        "group": "Electricity, gas and other fuels",
+        "class": null,
+        "sub_class": null,
+        "item": null,
+        "code": "04.5",
+        "index": "100.33",
+        "inflation": null,
+        "imputation": null
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&class_code=55&limit=100&page=1": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2026",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Transport",
+        "group": "Operation of personal transport equipment",
+        "class": "Fuels and lubricants for personal transport equipment",
+        "sub_class": null,
+        "item": null,
+        "code": "07.2.2",
+        "index": "99.90",
+        "inflation": "0.07",
+        "imputation": null
+      },
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2026",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Transport",
+        "group": "Operation of personal transport equipment",
+        "class": "Fuels and lubricants for personal transport equipment",
+        "sub_class": "Diesel",
+        "item": null,
+        "code": "07.2.2.1",
+        "index": "100.06",
+        "inflation": "0.22",
+        "imputation": null
+      }
+    ]
+  },
+  "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&class_code=55&limit=100&page=2": {
+    "statusCode": true,
+    "data": [
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2025",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Transport",
+        "group": "Operation of personal transport equipment",
+        "class": "Fuels and lubricants for personal transport equipment",
+        "sub_class": null,
+        "item": null,
+        "code": "07.2.2",
+        "index": "99.83",
+        "inflation": null,
+        "imputation": null
+      },
+      {
+        "base_year": "2024",
+        "series": "Current",
+        "year": "2025",
+        "month": "January",
+        "state": "All India",
+        "sector": "Combined",
+        "division": "Transport",
+        "group": "Operation of personal transport equipment",
+        "class": "Fuels and lubricants for personal transport equipment",
+        "sub_class": "Diesel",
+        "item": null,
+        "code": "07.2.2.1",
+        "index": "99.84",
+        "inflation": null,
+        "imputation": null
+      }
+    ]
+  }
+}
