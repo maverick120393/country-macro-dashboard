@@ -30,5 +30,53 @@
     "rows": 61,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
     "units": "% per annum"
+  },
+  "trade_balance": {
+    "first_obs": "2010-02-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 201,
+    "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
+    "units": "USD billion"
+  },
+  "trade_balance_12m": {
+    "first_obs": "2011-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 190,
+    "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
+    "units": "USD billion"
+  },
+  "trade_export": {
+    "first_obs": "2010-02-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 201,
+    "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
+    "units": "USD billion"
+  },
+  "trade_export_12m": {
+    "first_obs": "2011-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 190,
+    "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
+    "units": "USD billion"
+  },
+  "trade_import": {
+    "first_obs": "2010-02-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 201,
+    "source_url": "https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new",
+    "units": "USD billion"
+  },
+  "trade_import_12m": {
+    "first_obs": "2011-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 190,
+    "source_url": "https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new",
+    "units": "USD billion"
   }
 }

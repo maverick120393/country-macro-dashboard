@@ -40,3 +40,9 @@ Comparison of all ten 2024-basket YoY observations in the December 8, 2026 snaps
 | India 10-year | 2026-06-30 | 6.7362% | [6.7362%](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003) | Yes | 2026-12-08 |
 
 For June 30, 2026, the nominal US 10-year column reads 4.44%. The corresponding spread equals 2.2962 percentage points. This is a source-side control for the Treasury adapter. [US Treasury, June 2026](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=202606&type=daily_treasury_yield_curve)
+
+## Merchandise trade
+
+The January 2012 reconstruction gives exports of USD 25.37905 billion and imports of USD 42.95247 billion. The RBI Handbook reproduces the Commerce figures rounded to USD millions with one decimal place, 25,379.1 and 42,952.5. The adapter uses the Commerce tables. [Commerce export totals](https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new) · [Commerce import totals](https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new) · [RBI Handbook cross-check](https://rbi.org.in/scripts/PublicationsView.aspx?id=15990)
+
+For October 2026 the Commerce database yields USD 49.41875 billion of exports and USD 89.29247 billion of imports. The November 13 preliminary press release reported 49.47 and 89.35 respectively. The adapter retains the database vintage, updated November 30. [Commerce provisional release](https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2335914&lang=2&reg=48)
