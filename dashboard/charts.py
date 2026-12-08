@@ -53,3 +53,16 @@ def rates_chart(frame, window, units):
     chart.update_layout(hovermode="x unified", yaxis_title=units,
                         legend=dict(orientation="h", y=-0.18), margin=dict(l=5, r=10, t=18, b=10))
     return chart
+
+
+def oil_chart(data, window):
+    data = data.set_index(pd.to_datetime(data.date)).sort_index().loc["2012-01":]
+    series = data.value.to_frame(name="Indian basket")
+    chart = rates_chart(series, window, "USD per barrel")
+    chart.update_traces(hovertemplate="%{y:.2f} USD/bbl<extra></extra>")
+    marker = pd.Timestamp("2026-03-01")
+    if len(chart.data[0].x) and chart.data[0].x[0] <= marker <= chart.data[0].x[-1]:
+        chart.add_vline(x=marker, line_color="#888888", line_dash="dot")
+        chart.add_annotation(x=marker, y=1, yref="paper", showarrow=False, xanchor="right",
+                             text="Basket mix changed")
+    return chart

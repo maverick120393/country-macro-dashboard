@@ -99,22 +99,31 @@ def refresh_yield():
     return publish_dataset("india_10y", payload, build_yield(payload))
 
 
-def refresh_trade():
+def _refresh_archived(name, fetch, build):
     import gzip
     import json
     from pathlib import Path
-    from pipeline.sources.commerce import build_trade, fetch_trade
 
-    path = Path(__file__).resolve().parents[1] / "data/raw/trade.json.gz"
+    path = Path(__file__).resolve().parents[1] / f"data/raw/{name}.json.gz"
     prior = json.loads(gzip.decompress(path.read_bytes())) if path.exists() else {}
-    payload = fetch_trade(prior)
-    return publish_dataset("trade", payload, build_trade(payload))
+    payload = fetch(prior)
+    return publish_dataset(name, payload, build(payload))
+
+
+def refresh_trade():
+    from pipeline.sources.commerce import build_trade, fetch_trade
+    return _refresh_archived("trade", fetch_trade, build_trade)
+
+
+def refresh_oil():
+    from pipeline.sources.ppac import build_oil, fetch_oil
+    return _refresh_archived("oil", fetch_oil, build_oil)
 
 
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil}[source]()

@@ -42,3 +42,9 @@ Use the RBI Handbook's month-end SGL yield for the 10-year residual-maturity row
 ## Merchandise trade
 
 DGCI&S publishes current and previous fiscal-year cumulative exports and imports through each report month, in USD millions. Use the Total row of the commodity-group summary for all merchandise. Subtract the previous calendar month's cumulative total within each fiscal year. The April total is already a one-month flow. Apply the same rule to exports and imports, divide by 1,000 for USD billions, then subtract imports from exports. A trailing average uses twelve consecutive monthly observations, including the observation month. Preliminary totals can change when DGCI&S updates the reports. [Commerce exports](https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new) · [Commerce imports](https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new)
+
+## Indian basket crude
+
+The historical input is PPAC’s unmodified **Crude Oil FOB Price (Indian Basket)** workbook, downloaded December 8, 2026, SHA-256 `116f875046314fe2f7b4a83fa3b9731bc09613463c9e8c35915fb415e2a1aa8d`. Each fiscal-year row has April through March in columns B through M. Map months by position and retain column O’s sour-to-sweet ratio in metadata. Store source precision and display USD per barrel to two decimal places. The published fiscal-year average and template date headers are excluded. [PPAC price reports](https://ppac.gov.in/prices/international-prices-of-crude-oil)
+
+The public FY2026–27 report follows the historical workbook directly. Use complete calendar months and retain the report URL. In March 2026, the mix changed from 78.71% sour and 21.29% sweet to 38.98% sour and 61.02% sweet. The chart marks that month and starts in January 2012. Stored history begins in April 2000.

@@ -5,8 +5,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import CPI_CORE_NOTE, inflation_chart, rates_chart
+from dashboard.charts import CPI_CORE_NOTE, inflation_chart, oil_chart, rates_chart
 from pipeline.sources.mospi import PORTAL
+from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC_PAGE
 from pipeline.sources.rbi import HANDBOOK, YIELD_NOTE
 from pipeline.transforms import monthly_policy
 
@@ -47,3 +48,15 @@ if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name
                    f"calculated as the month-end repo rate less that month’s headline CPI inflation. "
                    f"[RBI repo history]({HANDBOOK}) · [RBI yields]({yields.source_url.iloc[-1]}) · "
                    f"[MoSPI CPI]({PORTAL})")
+
+oil_path = cpi_path.parent / "oil.csv"
+if oil_path.exists():
+    st.header("Swing factor: What could knock India off course?")
+    oil = pd.read_csv(oil_path)
+    with st.container(border=True):
+        st.subheader("Indian basket crude")
+        st.plotly_chart(oil_chart(oil, st.session_state.get("history") or "5Y"), width="stretch")
+        recent = oil.iloc[-1]
+        st.caption(f"Monthly average · {pd.Timestamp(recent.date):%B %Y} · "
+                   f"USD {recent.value:.2f} per barrel · [PPAC]({PPAC_PAGE})")
+        st.caption(MIX_NOTE)

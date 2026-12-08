@@ -23,6 +23,49 @@
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
     "units": "% per annum"
   },
+  "indian_basket_usd": {
+    "current_composition_notes": {
+      "2026-27": [
+        "- The Indian basket of Crude Oil represents a derived basket comprising of Sweet grade (Brent Dated) and Sour grade (Oman & Dubai average) of Crude oil imported by Indian refineries during each month. ICB Ratio for April 2026 is 61.02 : 38.98, May26 is 70:30 ,June is 71.02:28.98, July 79.40:20.60, August 74.94:25.06, September is 77.81:22.19, October26 is 65.27:34.73, November is 53.49:46.51 & December is 65.11:34.89"
+      ]
+    },
+    "first_obs": "2000-04-01",
+    "frequency": "monthly",
+    "historical_fy_sour_sweet": {
+      "2000-01": "57:43",
+      "2001-02": "57:43",
+      "2002-03": "57:43",
+      "2003-04": "57:43",
+      "2004-05": "57:43",
+      "2005-06": "58:42",
+      "2006-07": "59.8:40.2",
+      "2007-08": "61.4:38.6",
+      "2008-09": "62.3:37.7",
+      "2009-10": "63.5:36.5",
+      "2010-11": "67.6:32.4",
+      "2011-12": "65.2:34.8",
+      "2012-13": "68.2:31.8",
+      "2013-14": "69.9:30.1",
+      "2014-15": "72.04:27.96",
+      "2015-16": "72.28:27.72",
+      "2016-17": "71.03:28.97",
+      "2017-18": "72.38:27.62",
+      "2018-19": "74.77:25.23",
+      "2019-20": "75.50:24.50",
+      "2020-21": "75.62:24.38",
+      "2021-22": "75.62:24.38",
+      "2022-23": "75.62:24.38",
+      "2023-24": "75.62:24.38",
+      "2024-25": "78.50:21.50",
+      "2025-26": "78.71:21.29 (Till Feb'26) & 38.98:61.02 for March'26"
+    },
+    "latest_obs": "2026-11-01",
+    "rows": 320,
+    "source_url": "https://ppac.gov.in/download.php?file=reports/1796708285_Crude_PP_1_a_InternationalPrice(C)_08.12.2026.xlsx",
+    "units": "USD/barrel",
+    "workbook_accessed": "2026-12-08",
+    "workbook_sha256": "116f875046314fe2f7b4a83fa3b9731bc09613463c9e8c35915fb415e2a1aa8d"
+  },
   "rbi_repo": {
     "first_obs": "2008-06-12",
     "frequency": "event",

@@ -46,3 +46,13 @@ For June 30, 2026, the nominal US 10-year column reads 4.44%. The corresponding 
 The January 2012 reconstruction gives exports of USD 25.37905 billion and imports of USD 42.95247 billion. The RBI Handbook reproduces the Commerce figures rounded to USD millions with one decimal place, 25,379.1 and 42,952.5. The adapter uses the Commerce tables. [Commerce export totals](https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new) · [Commerce import totals](https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new) · [RBI Handbook cross-check](https://rbi.org.in/scripts/PublicationsView.aspx?id=15990)
 
 For October 2026 the Commerce database yields USD 49.41875 billion of exports and USD 89.29247 billion of imports. The November 13 preliminary press release reported 49.47 and 89.35 respectively. The adapter retains the database vintage, updated November 30. [Commerce provisional release](https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2335914&lang=2&reg=48)
+
+## Indian basket crude
+
+| Observation | Historical workbook or public table | Independent check | Result |
+| --- | ---: | --- | --- |
+| January 2012 | USD 110.47/bbl at display precision | [Petroleum Ministry answer to Parliament, p. 69](https://eparlib.sansad.in/bitstream/123456789/2975289/1/lsd_eng_15_10_15-03-2012.pdf#page=69), USD 110.47/bbl | Match |
+| March–April 2026 | USD 113.49/bbl in March, USD 114.48/bbl in April | Historical workbook ends in March, public table starts in April | Consecutive months |
+| November 2026 | USD 93.28/bbl | [PPAC fiscal-year price table](https://ppac.gov.in/prices/international-prices-of-crude-oil), USD 93.28/bbl | Match |
+
+Checked December 8, 2026. December’s in-progress average is excluded.
