@@ -132,10 +132,16 @@ def refresh_us_cpi():
     return publish_dataset("us_cpi", payload, build_cpi(payload))
 
 
+def refresh_treasury():
+    from pipeline.sources.ustreasury import fetch_treasury, build_treasury
+    payload = fetch_treasury()
+    return publish_dataset("treasury", payload, build_treasury(payload))
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi", "treasury"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi, "treasury": refresh_treasury}[source]()

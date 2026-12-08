@@ -66,3 +66,5 @@ All values and differences are ₹ per US dollar. The Federal Reserve monthly re
 | January 2012 | 51.3392 | [51.3392](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=17341) | [51.0015](https://www.federalreserve.gov/releases/g5/20120201/) | +0.3377 |
 | June 2018 | 67.7931 | [67.7931](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=19933) | [67.7900](https://www.federalreserve.gov/releases/g5/20180702/) | +0.0031 |
 | August 2018 | 69.5465 | [69.5465](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=19933) | [69.6317](https://www.federalreserve.gov/releases/g5/20180904/) | −0.0852 |
+
+The Treasury adapter read 4.44% from the June 30 nominal ten-year XML field. Its retained trading date is June 30, 2026. The joined dashboard spread is 2.2962 percentage points. All three figures match the month-end controls above.

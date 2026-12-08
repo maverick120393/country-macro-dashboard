@@ -9,7 +9,7 @@ from dashboard.charts import CPI_CORE_NOTE, inflation_chart, oil_chart, rates_ch
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC_PAGE
 from pipeline.sources.rbi import FX_NOTE, HANDBOOK, YIELD_NOTE
-from pipeline.transforms import inr_oil_price, monthly_policy
+from pipeline.transforms import inr_oil_price, monthly_policy, yield_comparison
 
 st.set_page_config(page_title="India Macro Monitor", layout="wide")
 st.title("India Macro Monitor")
@@ -48,6 +48,27 @@ if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name
                    f"calculated as the month-end repo rate less that month’s headline CPI inflation. "
                    f"[RBI repo history]({HANDBOOK}) · [RBI yields]({yields.source_url.iloc[-1]}) · "
                    f"[MoSPI CPI]({PORTAL})")
+
+treasury_path = cpi_path.parent / "treasury.csv"
+india_path = cpi_path.parent / "india_10y.csv"
+if treasury_path.exists() and india_path.exists():
+    st.header("What do markets think?")
+    us = pd.read_csv(treasury_path)
+    india = pd.read_csv(india_path)
+    comparison = yield_comparison(india, us)
+    comparison.index = pd.to_datetime(comparison.index)
+    with st.container(border=True):
+        st.subheader("India–US 10-year yield spread")
+        st.caption("Government bond yields · month-end")
+        st.plotly_chart(rates_chart(comparison.spread.to_frame("India minus US"),
+                                    st.session_state.get("history") or "5Y", "Percentage points"),
+                        width="stretch")
+        st.caption(f"Through {comparison.index[-1]:%B %Y} · Gross yield ratio "
+                   f"{comparison.ratio.iloc[-1]:.4f} · (1 + India yield) / (1 + US yield), "
+                   "with yields in decimal form. The spread includes currency, inflation and "
+                   "term premia alongside credit risk.")
+        st.caption(YIELD_NOTE)
+        st.caption(f"[RBI Handbook]({india.source_url.iloc[-1]}) · [US Treasury]({us.source_url.iloc[-1]})")
 
 oil_path = cpi_path.parent / "oil.csv"
 if oil_path.exists():

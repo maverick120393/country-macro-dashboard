@@ -27,3 +27,10 @@ def inr_oil_price(oil, fx):
     left = oil.set_index("date").value
     right = fx.set_index("date").value
     return left.mul(right).dropna().rename("INR per barrel")
+
+
+def yield_comparison(india, us):
+    yields = pd.concat([india.set_index("date").value.rename("india"),
+                        us.set_index("date").value.rename("us")], axis=1, join="inner")
+    return pd.DataFrame({"spread": yields.india - yields.us,
+                         "ratio": (1 + yields.india / 100) / (1 + yields.us / 100)})
