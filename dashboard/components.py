@@ -124,17 +124,15 @@ def card_title(title, value, context):
     st.html(f'<div class="chart-val">{escape(value)}</div><div class="chart-label">{escape(context)}</div>')
 
 
-def card_footer(key, units, frequency, sources, latest, transform, notes, data, reading=None):
+def card_footer(key, units, frequency, sources, latest, transform, notes, data, reading):
     links = " / ".join(f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(name)}</a>'
                        for name, url in sources)
     fields = [escape(units), escape(frequency), links, escape(latest), escape(transform)]
+    st.html(f'<p class="card-reading">{escape(reading["output"])}</p>')
     st.html('<div class="card-meta" tabindex="0" aria-label="Chart metadata">' + ' · '.join(fields) + '</div>')
-    if reading:
-        st.markdown(reading["output"])
     with st.expander("How to read this"):
         for note in notes:
             st.markdown(note)
-        if reading:
-            st.caption("Reading rule · " + reading["rule"])
+        st.caption("Reading rule · " + reading["rule"])
     st.download_button("Download CSV", data=data.to_csv(index=False, date_format="%Y-%m-%d").encode("utf-8-sig"),
                        mime="text/csv", file_name=f"india-{key}.csv", key=f"csv-{key}", on_click="ignore")

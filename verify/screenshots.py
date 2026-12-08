@@ -32,6 +32,7 @@ def capture(browser, url, name, width, theme):
         assert page.locator(".kpi .status-dot").count() == 8
         assert page.locator(".kpi .mini-trend").evaluate_all("""items=>items.length===8 && items.every(
             e=>e.clientWidth>20 && getComputedStyle(e).backgroundImage.startsWith('url('))""")
+        assert page.locator(".card-reading").count() == 10
         assert page.locator(".card-meta").count() == 10
         assert page.locator("details").count() >= 10
         assert not page.locator("[data-testid=stException]").count()
@@ -57,6 +58,19 @@ def capture(browser, url, name, width, theme):
         path = OUT / f"dashboard-{name}-{theme}.png"
         page.mouse.move(0, 0)
         page.screenshot(path=path, animations="disabled")
+        assert page.locator(".nav-row a").evaluate_all(
+            "items=>items.every(a=>document.getElementById(a.hash.slice(1)))")
+        if name == "mobile" and theme == "light":
+            for history, first_year in (("10Y", 2016), ("Max", 2012)):
+                page.get_by_role("button", name=history, exact=True).click()
+                page.wait_for_function("""year => {
+                    const plots = document.querySelectorAll('.st-key-section_health .js-plotly-plot');
+                    return plots.length === 2 && plots[1].data &&
+                        new Date(plots[1].data[0].x[0]).getUTCFullYear() === year;
+                }""", arg=first_year)
+                assert not page.locator("[data-testid=stException]").count()
+            page.locator(".st-key-section_health summary").last.click()
+            assert page.get_by_text("Core starts Jan 2015:", exact=False).is_visible()
         print(f"{path.name} · {width} × {height}", flush=True)
     finally:
         page.close()

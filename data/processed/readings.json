@@ -1,0 +1,52 @@
+{
+  "gdp": {
+    "as_of": "2026-07-01",
+    "rule": "Compare the latest quarterly YoY rate with the full-history average excluding FY2020-21 and FY2021-22.",
+    "output": "Growth was 1.0 pp above the long-run quarterly average."
+  },
+  "inflation": {
+    "as_of": "2026-10-01",
+    "rule": "Compare headline YoY with the inclusive 2–6% RBI tolerance band.",
+    "output": "Headline inflation is 0.09 pp above the RBI’s 6% upper limit."
+  },
+  "policy": {
+    "as_of": "2026-10-31",
+    "rule": "Compare the month-end repo rate with headline inflation for the same month.",
+    "output": "In October 2026, the repo rate was 0.59 pp below headline inflation."
+  },
+  "rer": {
+    "as_of": "2026-10-01",
+    "rule": "Compare the bilateral RER with its full-sample mean of 100.",
+    "output": "The rupee’s real value was 16.7% below its 2012–26 average."
+  },
+  "trade": {
+    "as_of": "2026-10-01",
+    "rule": "Compare the mean monthly goods balance in the latest and preceding twelve complete months.",
+    "output": "The average monthly goods balance deteriorated by $3.47bn in the twelve months to Oct 2026 compared with the preceding twelve months."
+  },
+  "govt_debt": {
+    "as_of": "2024-04-01",
+    "rule": "Compare the latest actual with the actual for the fiscal year 5 years earlier, in percentage points of GDP.",
+    "output": "Government debt as a share of GDP was 8.27 pp above its FY2019-20 level."
+  },
+  "fiscal_balance": {
+    "as_of": "2024-04-01",
+    "rule": "Compare the latest actual with the actual for the fiscal year 1 year earlier, in percentage points of GDP.",
+    "output": "The fiscal balance as a share of GDP was 0.47 pp above its FY2023-24 level."
+  },
+  "spread": {
+    "as_of": "2026-11-30",
+    "rule": "Compare India’s month-end ten-year yield with the US ten-year yield for the same month.",
+    "output": "At the end of November, India’s 10-year yield was 2.41 pp above the US yield."
+  },
+  "oil-usd": {
+    "as_of": "2026-11-01",
+    "rule": "Compare with the previous calendar month in the same currency.",
+    "output": "In November, the dollar price was 22.2% below its previous monthly average."
+  },
+  "oil-inr": {
+    "as_of": "2026-11-01",
+    "rule": "Compare with the previous calendar month in the same currency.",
+    "output": "In November, the rupee price was 23.7% below its previous monthly average."
+  }
+}

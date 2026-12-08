@@ -53,3 +53,9 @@ def real_exchange_index(india_cpi, us_cpi, fx):
         raise ValueError("RER requires overlapping, strictly positive prices and FX")
     raw = (1 / matched.fx) * matched.india / matched.us
     return 100 * raw / raw.mean()
+
+
+def gdp_average(rows):
+    base = rows.loc[rows.date.ge(pd.Timestamp("2012-04-01"))]
+    covid_years = base.date.between("2020-04-01", "2022-03-31")
+    return base.loc[~covid_years, "value"].mean()

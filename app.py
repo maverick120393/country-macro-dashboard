@@ -6,13 +6,14 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import (CPI_CORE_NOTE, dated_marker, fiscal_chart, gdp_average, gdp_chart,
+from dashboard.charts import (CPI_CORE_NOTE, dated_marker, fiscal_chart, gdp_chart,
                               inflation_chart, oil_chart, rates_chart)
 from dashboard.components import card_footer, card_title, indicator_strip, masthead, number
 from dashboard.theme import apply_theme, publication_chart
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC
 from pipeline.sources.rbi import FX_NOTE, YIELD_NOTE
+from pipeline.transforms import gdp_average
 
 DATA = Path(__file__).resolve().parent / "data"
 SHUTDOWN = "https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm"
@@ -48,6 +49,7 @@ st.set_page_config(page_title="India Macro Monitor", layout="wide")
 apply_theme()
 data = {f.stem: pd.read_csv(f, parse_dates=["date"]) for f in (DATA / "processed").glob("*.csv")}
 metadata = json.loads((DATA / "metadata.json").read_text())
+readings = json.loads((DATA / "processed/readings.json").read_text())
 states = masthead(metadata, DATA)
 indicator_strip(data, states)
 window = st.segmented_control("History", ["5Y", "10Y", "Max"], default="5Y", key="history") or "5Y"
@@ -63,7 +65,7 @@ with growth:
     card_footer("gdp", "% YoY", "Quarterly", [("MoSPI", latest.source_url)], latest.fiscal_quarter,
                 "Same-base growth", [f"The dotted line is the {gdp_average(gdp):.1f}% arithmetic mean of quarterly YoY growth "
                 "from FY2012-13 onward, excluding FY2020-21 and FY2021-22. The average stays fixed across history windows.",
-                "The base changes from 2011-12 to 2022-23 in Q1 FY2023-24. Each quarter uses a prior-year comparator on the same base."], gdp)
+                "The base changes from 2011-12 to 2022-23 in Q1 FY2023-24. Each quarter uses a prior-year comparator on the same base."], gdp, readings["gdp"])
 
 cpi = data["cpi"]
 latest = selected(cpi, "cpi_headline_yoy").iloc[-1]
@@ -74,7 +76,7 @@ with prices:
     card_footer("inflation", "% YoY", "Monthly", [("MoSPI", PORTAL)], month(latest), "Headline / weighted core",
                 [CPI_CORE_NOTE, "Core excludes food and household and transport fuels. Missing vehicle-fuel indices leave gaps in March–May 2020 "
                  "and in the corresponding YoY comparisons in March–May 2021.",
-                 "The January 2026 dashed line marks the 2024 basket. Only same-basket YoY growth rates are joined."], cpi)
+                 "The January 2026 dashed line marks the 2024 basket. Only same-basket YoY growth rates are joined."], cpi, readings["inflation"])
 
 derived = data["derived"]
 yields = data["india_10y"]
@@ -91,7 +93,7 @@ with policy:
     render(rates_chart(rates, window, "%"), "% / pp")
     card_footer("policy", "% / pp", "Month-end", [("RBI", rbi_yield), ("MoSPI", PORTAL)], f"{rates.index[-1]:%b %Y}",
                 "Repo less headline CPI", [YIELD_NOTE, f"The real rate uses the month-end repo less the same month’s headline CPI YoY. "
-                f"Its latest observation is {month(real)}. The repo tile also includes decisions after the last completed month."], rows)
+                f"Its latest observation is {month(real)}. The repo tile also includes decisions after the last completed month."], rows, readings["policy"])
 
 external = section("external", "Can India pay its way with the rest of the world?")
 currency, goods = external.columns(2, gap="large")
@@ -107,7 +109,7 @@ with currency:
     card_footer("rer", "Index", "Monthly", [("RBI", rbi_fx), ("MoSPI", PORTAL), ("BLS", BLS)], month(last),
                 "Mean = 100 · ₹ per US dollar", [FX_NOTE, "Invert ₹ per US dollar, multiply by India CPI / US CPI and rebase "
                 "to a full-sample mean of 100. Above 100 indicates a historically expensive rupee and below 100 a cheap rupee.",
-                f"October 2025 is blank because BLS could not publish the US all-items CPI during the shutdown. [BLS notice]({SHUTDOWN})"], rows)
+                f"October 2025 is blank because BLS could not publish the US all-items CPI during the shutdown. [BLS notice]({SHUTDOWN})"], rows, readings["rer"])
 
 with goods:
     trade = data["trade"]
@@ -119,7 +121,7 @@ with goods:
     card_footer("trade", "USD bn", "Monthly", [("DGCI&S exports", selected(trade, "trade_export").source_url.iloc[-1]),
                 ("imports", selected(trade, "trade_import").source_url.iloc[-1])], month(last), "12-month mean",
                 ["Balance is merchandise exports less imports. Each line averages twelve consecutive monthly flows. "
-                 "The download includes the original monthly flows and their moving averages."], trade)
+                 "The download includes the original monthly flows and their moving averages."], trade, readings["trade"])
 
 fiscal = section("fiscal", "Is the government solvent?")
 for col, key, title in zip(fiscal.columns(2, gap="large"), ("govt_debt", "fiscal_balance"),
@@ -131,7 +133,7 @@ for col, key, title in zip(fiscal.columns(2, gap="large"), ("govt_debt", "fiscal
         render(fiscal_chart(rows, window), "% of GDP")
         card_footer(key, "% GDP", "Annual", [("IMF WEO", WEO)], f"{actual.fiscal_year} actual",
                     "April–March FY", [f"The IMF labels the year by its April start. The dotted divider marks the first estimate. "
-                    f"The dashed segment includes staff estimates and projections through {rows.fiscal_year.iloc[-1]}."], rows)
+                    f"The dashed segment includes staff estimates and projections through {rows.fiscal_year.iloc[-1]}."], rows, readings[key])
 
 markets = section("markets", "What do markets think?")
 with markets:
@@ -146,7 +148,7 @@ with markets:
     card_footer("spread", "pp / ratio", "Month-end", [("RBI", rbi_yield), ("US Treasury", TREASURY)], month(spread),
                 "India − US", [YIELD_NOTE, "Use RBI’s reported month-end yield and the last available US trading day of that calendar month. "
                 "The gross yield ratio is (1 + India yield) / (1 + US yield), with yields in decimals.",
-                "Currency, inflation, term premia and credit risk all influence this cross-currency spread."], rows)
+                "Currency, inflation, term premia and credit risk all influence this cross-currency spread."], rows, readings["spread"])
 
 oil_section = section("oil", "Swing factor: What could knock India off course?")
 for col, unit, all_rows in zip(oil_section.columns(2, gap="large"), ("USD", "INR"),
@@ -160,4 +162,4 @@ for col, unit, all_rows in zip(oil_section.columns(2, gap="large"), ("USD", "INR
         sources = [("PPAC", PPAC)] if dollar else [("PPAC", PPAC), ("RBI", rbi_fx)]
         card_footer(f"oil-{unit.lower()}", f"{unit}/bbl", "Monthly", sources, month(last),
                     "Monthly average" if dollar else "USD/bbl × ₹ per US dollar",
-                    [MIX_NOTE] if dollar else [MIX_NOTE, FX_NOTE, "Multiply the PPAC price by the same month's average exchange rate."], all_rows)
+                    [MIX_NOTE] if dollar else [MIX_NOTE, FX_NOTE, "Multiply the PPAC price by the same month's average exchange rate."], all_rows, readings[f"oil-{unit.lower()}"])

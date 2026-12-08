@@ -82,6 +82,7 @@ def apply_theme():
     .nav-row {gap:.35rem .8rem;}
     [class*="st-key-section_"] {margin-top:1rem;}
     [class*="st-key-section_"] h2 {max-width:31ch;}
+    .card-reading {font:normal 1.04rem/1.45 var(--serif);max-width:70ch;margin:0;}
     .card-meta {font:.72rem/1.65 system-ui;color:var(--muted);white-space:nowrap;
       max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;}
     .card-meta a {color:inherit!important;text-underline-offset:2px;}

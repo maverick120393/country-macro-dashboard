@@ -4,6 +4,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from pipeline.transforms import gdp_average
+
 CPI_CORE_NOTE = "Core starts Jan 2015: MoSPI's vehicle-fuel indices for the 2012 basket begin Jan 2014, so the first YoY under the RBI definition is Jan 2015."
 RULE = "rgba(120,130,128,.78)"
 
@@ -69,12 +71,6 @@ def inflation_chart(observations, window):
                          yanchor="bottom", font_size=10, showarrow=False)
     dated_marker(chart, "2026-01-01", "2024 basket")
     return chart
-
-
-def gdp_average(rows):
-    base = rows.loc[rows.date.ge(pd.Timestamp("2012-04-01"))]
-    covid_years = base.date.between("2020-04-01", "2022-03-31")
-    return base.loc[~covid_years, "value"].mean()
 
 
 def gdp_chart(rows, window):

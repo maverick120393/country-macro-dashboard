@@ -82,3 +82,9 @@ The GDP reference line is the unweighted arithmetic mean of the observed quarter
 GDP growth uses one decimal place, headline CPI and the RBI policy decision rate use two, PPAC USD per barrel uses two, and the WEO fiscal values use the three places specified by the SDMX field `DECIMALS_DISPLAYED`. Derived trade averages and yield spreads use two decimals, and the RER tile leads with the one-decimal percentage deviation from its sample mean. Downloads retain the committed numeric precision and source information. Each card downloads its full series history, including the projection status for WEO.
 
 The masthead presents the release timestamp in Asia/Kolkata and America/Chicago, including US daylight-saving transitions. For the manually published release, the timestamp comes from successful dataset publication and the status pill summarizes the committed validation records. The individual cards distinguish decision dates, completed months, fiscal quarters and fiscal years.
+
+## Rule-based readings
+
+Every chart card displays a fixed-template reading. Its expander identifies the rule. The stored reading includes the comparison date, rule and output in [readings.json](../data/processed/readings.json). Build it from the processed observations with `python -m dashboard.readings --write`. Run `python -m dashboard.readings` to check reproducibility.
+
+Inflation treats 2% and 6% as within the band. Trade compares average monthly balances across two adjacent, complete twelve-month windows. Debt compares actual general government debt with the actual exactly five fiscal years earlier. Oil compares the price in the same currency one calendar month earlier. Unavailable calendar comparators produce an explicit missing-comparison reading. History filters preserve the latest reading and its comparison period.
