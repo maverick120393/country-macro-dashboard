@@ -1,6 +1,7 @@
 """Acquire publisher responses and validate candidate releases before publication."""
 
 from dataclasses import dataclass
+from pathlib import Path
 from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -49,7 +50,10 @@ def prepare(frame: pd.DataFrame) -> Candidate:
     return Candidate(frame, result)
 
 
-def publish_dataset(name, payload, candidate):
+DATA = Path(__file__).resolve().parents[1] / "data"
+
+
+def publish_dataset(name, payload, candidate, root=DATA):
     """Stage a validated dataset and retain each publisher response for replay."""
     import gzip
     import json
@@ -57,7 +61,6 @@ def publish_dataset(name, payload, candidate):
     from tempfile import TemporaryDirectory
 
 
-    root = Path(__file__).resolve().parents[1] / "data"
     raw = gzip.compress(json.dumps(payload, separators=(",", ":")).encode(), mtime=0)
     with TemporaryDirectory(dir=root) as stage:
         staged = Path(stage)
@@ -153,7 +156,7 @@ def refresh_gdp():
     return publish_dataset("gdp", payload, build_gdp(payload))
 
 
-def refresh_derived():
+def refresh_derived(root=DATA, as_of=None):
     import gzip
     import json
     from hashlib import sha256
@@ -164,7 +167,6 @@ def refresh_derived():
     from pipeline.transforms import inr_oil_price, linked_india_cpi, monthly_policy, real_exchange_index, yield_comparison
     from pipeline.validate import COLUMNS
 
-    root = Path(__file__).resolve().parents[1] / "data"
     files = {name: root / "processed" / f"{name}.csv" for name in
              ("india_10y", "treasury", "fx", "us_cpi", "oil", "repo", "cpi")}
     inputs = {name: pd.read_csv(path) for name, path in files.items()}
@@ -180,7 +182,7 @@ def refresh_derived():
     prices = inr_oil_price(inputs["oil"], fx)
     yields = yield_comparison(inputs["india_10y"], inputs["treasury"])
     repo, cpi = inputs["repo"], inputs["cpi"]
-    policy = monthly_policy(repo, cpi, max(repo.date.max(), cpi.date.max()))
+    policy = monthly_policy(repo, cpi, as_of or max(repo.date.max(), cpi.date.max()))
     rows = []
     def add(series, values, unit, source, url, note):
         for d, v in values.dropna().items():
@@ -201,7 +203,7 @@ def refresh_derived():
         f"Month-end repo less the same month's headline CPI YoY. {PORTAL}")
     manifest = {str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
                 for path in [*files.values(), raw_cpi, link]}
-    return publish_dataset("derived", manifest, prepare(pd.DataFrame(rows, columns=COLUMNS)))
+    return publish_dataset("derived", manifest, prepare(pd.DataFrame(rows, columns=COLUMNS)), root)
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ def masthead(metadata, directory):
                 '<span class="course">Kellogg · FINC-470</span></div>')
         st.title("India Macro Monitor")
         st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions'
-                f' · primary sources</p><div class="dates"><div>'
+                f' · primary sources · refreshed daily</p><div class="dates"><div>'
                 f'<small>Last successful refresh</small><b>{india:%-d %b %Y, %H:%M IST} · '
                 f'{central.strftime(central_fmt)}</b></div>'
                 f'<details class="vintage"><summary>Data vintage</summary><div class="status-panel"><b>Latest observation · fiscal series show latest actual</b><ul>{vintages}</ul></div></details>'

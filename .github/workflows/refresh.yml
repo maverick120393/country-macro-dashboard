@@ -1,0 +1,43 @@
+name: Refresh
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: india-macro-release
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - id: ingest
+        run: python -u -m pipeline.daily
+      - run: python -m pytest -q && python -m pipeline.validate
+      - name: Commit verified release or failed-run log
+        if: success() || (failure() && steps.ingest.outcome == 'failure')
+        env:
+          INGEST: ${{ steps.ingest.outcome }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$INGEST" = success ]; then
+            git add data
+          else
+            git add data/refresh_log.jsonl
+          fi
+          git diff --cached --quiet && exit 0
+          git commit -m "Record macro refresh ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git push origin HEAD:main

@@ -123,6 +123,8 @@ def audit_release(data_dir, as_of):
                 key = "GGXWDG_NGDP" if series == "govt_debt" else "GGXCNL_NGDP"
                 vintage = weo["metadata"][key]["PUBLICATION_DATE"]
             meta["validation"] = quality_flags(rows, as_of, vintage)
+            if meta.get("retained_error"):
+                meta["validation"]["stale"] = True
             meta["validation"]["checked_on"] = str(pd.Timestamp(as_of).date())
     if seen != metadata.keys():
         raise ValueError("Metadata and processed series differ")

@@ -105,8 +105,8 @@ def build(data):
     return results
 
 
-def snapshot():
-    data = {file.stem: pd.read_csv(file, parse_dates=["date"]) for file in DATA.glob("*.csv")}
+def snapshot(directory=DATA):
+    data = {file.stem: pd.read_csv(file, parse_dates=["date"]) for file in directory.glob("*.csv")}
     return json.dumps(build(data), ensure_ascii=False, indent=2) + "\n"
 
 
