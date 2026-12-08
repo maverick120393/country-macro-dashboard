@@ -5,7 +5,22 @@
     "latest_obs": "2026-10-01",
     "rows": 136,
     "source_url": "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=0&limit=100&page=1",
-    "units": "% YoY"
+    "units": "% YoY",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [
+        "2020-03",
+        "2020-04",
+        "2020-05",
+        "2021-03",
+        "2021-04",
+        "2021-05"
+      ],
+      "stale": false
+    }
   },
   "cpi_headline_yoy": {
     "first_obs": "2012-01-01",
@@ -13,7 +28,15 @@
     "latest_obs": "2026-10-01",
     "rows": 178,
     "source_url": "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=0&limit=100&page=1",
-    "units": "% YoY"
+    "units": "% YoY",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "fiscal_balance": {
     "first_obs": "1988-04-01",
@@ -23,6 +46,16 @@
     "rows": 44,
     "source_url": "https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/WEO/+/IND.GGXWDG_NGDP+GGXCNL_NGDP.A",
     "units": "% of GDP",
+    "validation": {
+      "age_days": 56,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-13",
+      "jump_dates": [
+        "2020-04-01"
+      ],
+      "missing_periods": [],
+      "stale": false
+    },
     "vintage_url": "https://data.imf.org/-/media/iData/External-Storage/Documents/0FA3DC49A04D446E9D69DBEB29979E1C/en/WEOOct2026all.xlsx"
   },
   "gdp_yoy": {
@@ -32,7 +65,21 @@
     "latest_obs": "2026-07-01",
     "rows": 58,
     "source_url": "https://api.mospi.gov.in/api/nas/getNASData?series=Current&frequency_code=2&indicator_code=5&base_year=2022-23&limit=100&page=1",
-    "units": "% YoY"
+    "units": "% YoY",
+    "validation": {
+      "age_days": 69,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-09-30",
+      "jump_dates": [
+        "2020-04-01",
+        "2020-07-01",
+        "2021-04-01",
+        "2021-07-01",
+        "2022-04-01"
+      ],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "govt_debt": {
     "first_obs": "1991-04-01",
@@ -42,6 +89,16 @@
     "rows": 41,
     "source_url": "https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/WEO/+/IND.GGXWDG_NGDP+GGXCNL_NGDP.A",
     "units": "% of GDP",
+    "validation": {
+      "age_days": 56,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-13",
+      "jump_dates": [
+        "2020-04-01"
+      ],
+      "missing_periods": [],
+      "stale": false
+    },
     "vintage_url": "https://data.imf.org/-/media/iData/External-Storage/Documents/0FA3DC49A04D446E9D69DBEB29979E1C/en/WEOOct2026all.xlsx"
   },
   "india_10y": {
@@ -50,7 +107,15 @@
     "latest_obs": "2026-06-30",
     "rows": 174,
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
-    "units": "% per annum"
+    "units": "% per annum",
+    "validation": {
+      "age_days": 161,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-06-30",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": true
+    }
   },
   "india_cpi_linked": {
     "first_obs": "2012-01-01",
@@ -58,7 +123,15 @@
     "latest_obs": "2026-10-01",
     "rows": 178,
     "source_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=cpi&tab=api",
-    "units": "2024=100"
+    "units": "2024=100",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "indian_basket_usd": {
     "current_composition_notes": {
@@ -100,6 +173,18 @@
     "rows": 320,
     "source_url": "https://ppac.gov.in/download.php?file=reports/1796708285_Crude_PP_1_a_InternationalPrice(C)_08.12.2026.xlsx",
     "units": "USD/barrel",
+    "validation": {
+      "age_days": 8,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-11-30",
+      "jump_dates": [
+        "2008-10-01",
+        "2026-03-01",
+        "2026-11-01"
+      ],
+      "missing_periods": [],
+      "stale": false
+    },
     "workbook_accessed": "2026-12-08",
     "workbook_sha256": "116f875046314fe2f7b4a83fa3b9731bc09613463c9e8c35915fb415e2a1aa8d"
   },
@@ -109,7 +194,15 @@
     "latest_obs": "2026-06-01",
     "rows": 174,
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
-    "units": "\u20b9 per US dollar"
+    "units": "\u20b9 per US dollar",
+    "validation": {
+      "age_days": 161,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-06-30",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": true
+    }
   },
   "oil_inr": {
     "first_obs": "2012-01-01",
@@ -117,7 +210,18 @@
     "latest_obs": "2026-06-01",
     "rows": 174,
     "source_url": "https://ppac.gov.in/prices/international-prices-of-crude-oil",
-    "units": "\u20b9/barrel"
+    "units": "\u20b9/barrel",
+    "validation": {
+      "age_days": 161,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-06-30",
+      "jump_dates": [
+        "2026-03-01",
+        "2026-06-01"
+      ],
+      "missing_periods": [],
+      "stale": true
+    }
   },
   "rbi_repo": {
     "first_obs": "2008-06-12",
@@ -125,7 +229,15 @@
     "latest_obs": "2026-12-04",
     "rows": 61,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
-    "units": "% per annum"
+    "units": "% per annum",
+    "validation": {
+      "age_days": 4,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-12-04",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "real_policy": {
     "first_obs": "2012-01-31",
@@ -133,7 +245,15 @@
     "latest_obs": "2026-10-31",
     "rows": 178,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
-    "units": "percentage points"
+    "units": "percentage points",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "repo_month_end": {
     "first_obs": "2012-01-31",
@@ -141,7 +261,15 @@
     "latest_obs": "2026-11-30",
     "rows": 179,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
-    "units": "% per annum"
+    "units": "% per annum",
+    "validation": {
+      "age_days": 8,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-11-30",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "rer": {
     "first_obs": "2012-01-01",
@@ -149,7 +277,17 @@
     "latest_obs": "2026-06-01",
     "rows": 173,
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
-    "units": "sample mean=100"
+    "units": "sample mean=100",
+    "validation": {
+      "age_days": 161,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-06-30",
+      "jump_dates": [],
+      "missing_periods": [
+        "2025-10"
+      ],
+      "stale": true
+    }
   },
   "trade_balance": {
     "first_obs": "2010-02-01",
@@ -157,7 +295,15 @@
     "latest_obs": "2026-10-01",
     "rows": 201,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
-    "units": "USD billion"
+    "units": "USD billion",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "trade_balance_12m": {
     "first_obs": "2011-01-01",
@@ -165,7 +311,15 @@
     "latest_obs": "2026-10-01",
     "rows": 190,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
-    "units": "USD billion"
+    "units": "USD billion",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "trade_export": {
     "first_obs": "2010-02-01",
@@ -173,7 +327,15 @@
     "latest_obs": "2026-10-01",
     "rows": 201,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
-    "units": "USD billion"
+    "units": "USD billion",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "trade_export_12m": {
     "first_obs": "2011-01-01",
@@ -181,7 +343,15 @@
     "latest_obs": "2026-10-01",
     "rows": 190,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new",
-    "units": "USD billion"
+    "units": "USD billion",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "trade_import": {
     "first_obs": "2010-02-01",
@@ -189,7 +359,15 @@
     "latest_obs": "2026-10-01",
     "rows": 201,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new",
-    "units": "USD billion"
+    "units": "USD billion",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "trade_import_12m": {
     "first_obs": "2011-01-01",
@@ -197,7 +375,15 @@
     "latest_obs": "2026-10-01",
     "rows": 190,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new",
-    "units": "USD billion"
+    "units": "USD billion",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "us_10y": {
     "first_obs": "2012-01-31",
@@ -205,7 +391,15 @@
     "latest_obs": "2026-11-30",
     "rows": 179,
     "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
-    "units": "% per annum"
+    "units": "% per annum",
+    "validation": {
+      "age_days": 8,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-11-30",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": false
+    }
   },
   "us_cpi_u": {
     "first_obs": "2012-01-01",
@@ -213,7 +407,17 @@
     "latest_obs": "2026-10-01",
     "rows": 177,
     "source_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026",
-    "units": "1982\u201384=100"
+    "units": "1982\u201384=100",
+    "validation": {
+      "age_days": 38,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-10-31",
+      "jump_dates": [],
+      "missing_periods": [
+        "2025-10"
+      ],
+      "stale": false
+    }
   },
   "yield_ratio": {
     "first_obs": "2012-01-31",
@@ -221,7 +425,15 @@
     "latest_obs": "2026-06-30",
     "rows": 174,
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
-    "units": "ratio"
+    "units": "ratio",
+    "validation": {
+      "age_days": 161,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-06-30",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": true
+    }
   },
   "yield_spread": {
     "first_obs": "2012-01-31",
@@ -229,6 +441,14 @@
     "latest_obs": "2026-06-30",
     "rows": 174,
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
-    "units": "percentage points"
+    "units": "percentage points",
+    "validation": {
+      "age_days": 161,
+      "checked_on": "2026-12-08",
+      "freshness_anchor": "2026-06-30",
+      "jump_dates": [],
+      "missing_periods": [],
+      "stale": true
+    }
   }
 }

@@ -21,3 +21,5 @@ jobs:
         run: python -m pip check
       - name: Run tests
         run: python -m pytest -q
+      - name: Validate committed data and derived inputs
+        run: python -m pipeline.validate

@@ -1,6 +1,6 @@
 # India Macro Monitor
 
-An eight-indicator dashboard for Kellogg FINC-470 International Finance. The Streamlit entry point is `app.py`. The dashboard will read verified observations from the repository. Data collection runs separately.
+An eight-indicator dashboard for Kellogg FINC-470 International Finance. The Streamlit entry point is `app.py`. The dashboard reads observations from committed files. Data collection runs separately.
 
 ## Local development on macOS
 
@@ -36,3 +36,7 @@ Playwright stores Chromium inside the virtual environment with this setting. Set
 `dashboard/` holds presentation code. `pipeline/` holds ingestion, transformations and validation. `data/` holds source files, reference inputs and published series. `verify/` and `tests/` hold verification tools and regression tests. `docs/` holds the methodology, verification evidence and deployment instructions as they become available.
 
 GitHub Actions runs the test suite on Python 3.12 for pushes, pull requests and manual dispatches.
+
+## Refreshing and validating data locally
+
+From the project virtual environment, run an adapter by name, for example `python -m pipeline.refresh treasury`. Supported source names are `cpi`, `repo`, `india_10y`, `trade`, `oil`, `fx`, `us_cpi`, `treasury`, `weo` and `gdp`. After updating inputs, run `python -m pipeline.refresh derived`, then `python -m pipeline.validate --write`. The validator checks the input file hashes, schema, observation ranges and coverage. Review dates, gaps and unusual changes in `data/metadata.json` before committing the release. Use `--as-of YYYY-MM-DD` to reproduce a prior freshness check.

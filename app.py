@@ -1,5 +1,6 @@
 """Streamlit entry point for the Kellogg FINC-470 India Macro Monitor."""
 
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -15,6 +16,16 @@ st.set_page_config(page_title="India Macro Monitor", layout="wide")
 st.title("India Macro Monitor")
 st.caption("Kellogg FINC-470 · International Finance")
 cpi_path = Path(__file__).parent / "data/processed/cpi.csv"
+metadata_path = cpi_path.parent.parent / "metadata.json"
+metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+
+
+def show_stale(series, label):
+    record = metadata.get(series, {})
+    if record.get("validation", {}).get("stale"):
+        st.caption(f"Stale · {label} through {pd.Timestamp(record['latest_obs']):%B %Y}.")
+
+
 if cpi_path.exists():
     window = st.segmented_control("History", ["5Y", "10Y", "Max"], default="5Y",
                                   selection_mode="single", key="history")
@@ -57,6 +68,7 @@ if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name
     with st.container(border=True):
         st.subheader("Policy rates and the government bond yield")
         st.caption("India · month-end · percent per annum")
+        show_stale("india_10y", "RBI Handbook yield")
         st.plotly_chart(rates_chart(policy, window or "5Y", "%"), width="stretch")
         st.caption(YIELD_NOTE)
         st.caption(f"Ten-year yield through {yields.date.max():%B %Y}. "
@@ -72,6 +84,7 @@ if derived_path.exists():
     rer = derived.loc[derived.series == "rer"].set_index("date")
     with st.container(border=True):
         st.subheader("The rupee in real terms")
+        show_stale("rer", "RER inputs")
         figure = rates_chart(rer.value.asfreq("MS").to_frame("Real exchange rate"),
                              st.session_state.get("history") or "5Y", "Sample mean = 100")
         figure.add_hline(y=100, line_dash="dash")
@@ -129,6 +142,7 @@ if treasury_path.exists() and india_path.exists():
     with st.container(border=True):
         st.subheader("India–US 10-year yield spread")
         st.caption("Government bond yields · month-end")
+        show_stale("yield_spread", "Matched yields")
         st.plotly_chart(rates_chart(comparison.spread.to_frame("India minus US"),
                                     st.session_state.get("history") or "5Y", "Percentage points"),
                         width="stretch")
@@ -154,6 +168,7 @@ if oil_path.exists():
         fx_path = cpi_path.parent / "fx.csv"
         if fx_path.exists():
             fx = pd.read_csv(fx_path)
+            show_stale("oil_inr", "INR conversion inputs")
             converted = inr_oil_price(oil, fx).to_frame()
             converted.index = pd.to_datetime(converted.index)
             st.plotly_chart(rates_chart(converted, st.session_state.get("history") or "5Y",

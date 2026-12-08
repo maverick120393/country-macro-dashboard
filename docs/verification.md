@@ -74,3 +74,36 @@ The Treasury adapter read 4.44% from the June 30 nominal ten-year XML field. Its
 The November 28, 2025 release is the last quarterly release on the 2011–12 base. For the four FY2022–23 quarters, the adapter computes 13.4908%, 5.9582%, 4.8441% and 6.8969%. Each agrees with the published 13.5%, 6.0%, 4.8% and 6.9% at one decimal. [MoSPI, Figure 1](https://www.mospi.gov.in/uploads/latestreleasesfiles/1764326755064-GDP%20Press%20Note%20on%20Q2%202025-26N.pdf#page=3)
 
 The November 30, 2026 release uses the 2022–23 base. Computed Q1 and Q2 growth is 6.8592% and 8.1167% for FY2025–26 and 7.8175% and 7.9208% for FY2026–27. These match the four published cells verified above at one decimal. The full dashboard series uses levels from the API vintage retrieved on December 8, 2026. [MoSPI, Statement 2](https://www.mospi.gov.in/uploads/release_calendar/1796035887893_Press_Note_on_GDP_Estimates_for_Q2_2026-27.pdf#page=11)
+
+## Phase 4 release audit
+
+December 8, 2026. All 70 local tests passed on Python 3.12, including one release audit for each of the 24 series below. The finite-value, schema, ordering, range and dependent-input checks passed. The review flags identify individual changes and stale series. See `data/metadata.json` for each flagged date.
+
+| Series | Source used | Access method | First observation | Latest observation | Rows | Series audit | Review flags |
+| --- | --- | --- | --- | --- | ---: | --- | --- |
+| cpi_core_yoy | MoSPI | JSON API + published weights | 2015-01-01 | 2026-10-01 | 136 | Pass | 6 missing month(s) |
+| cpi_headline_yoy | MoSPI | JSON API | 2012-01-01 | 2026-10-01 | 178 | Pass | None |
+| fiscal_balance | IMF WEO | SDMX CSV + XLSX metadata | 1988-04-01 | 2031-04-01 | 44 | Pass | 1 jump(s) |
+| gdp_yoy | MoSPI | JSON API | 2012-04-01 | 2026-07-01 | 58 | Pass | 5 jump(s) |
+| govt_debt | IMF WEO | SDMX CSV + XLSX metadata | 1991-04-01 | 2031-04-01 | 41 | Pass | 1 jump(s) |
+| india_10y | RBI Handbook | HTML | 2012-01-31 | 2026-06-30 | 174 | Pass | Stale |
+| india_cpi_linked | MoSPI | JSON API + linking factor | 2012-01-01 | 2026-10-01 | 178 | Pass | None |
+| indian_basket_usd | PPAC | XLSX + public JSON | 2000-04-01 | 2026-11-01 | 320 | Pass | 3 jump(s) |
+| inr_per_usd | RBI Handbook | HTML | 2012-01-01 | 2026-06-01 | 174 | Pass | Stale |
+| oil_inr | PPAC + RBI | XLSX/JSON × HTML | 2012-01-01 | 2026-06-01 | 174 | Pass | Stale, 2 jump(s) |
+| rbi_repo | RBI Handbook + MPC | HTML | 2008-06-12 | 2026-12-04 | 61 | Pass | None |
+| real_policy | RBI + MoSPI | HTML + JSON API | 2012-01-31 | 2026-10-31 | 178 | Pass | None |
+| repo_month_end | RBI Handbook + MPC | HTML → month-end | 2012-01-31 | 2026-11-30 | 179 | Pass | None |
+| rer | RBI + MoSPI + BLS | HTML + JSON APIs | 2012-01-01 | 2026-06-01 | 173 | Pass | Stale, 1 missing month(s) |
+| trade_balance | Commerce / DGCI&S | HTML fiscal-year totals | 2010-02-01 | 2026-10-01 | 201 | Pass | None |
+| trade_balance_12m | Commerce / DGCI&S | HTML fiscal-year totals | 2011-01-01 | 2026-10-01 | 190 | Pass | None |
+| trade_export | Commerce / DGCI&S | HTML fiscal-year totals | 2010-02-01 | 2026-10-01 | 201 | Pass | None |
+| trade_export_12m | Commerce / DGCI&S | HTML fiscal-year totals | 2011-01-01 | 2026-10-01 | 190 | Pass | None |
+| trade_import | Commerce / DGCI&S | HTML fiscal-year totals | 2010-02-01 | 2026-10-01 | 201 | Pass | None |
+| trade_import_12m | Commerce / DGCI&S | HTML fiscal-year totals | 2011-01-01 | 2026-10-01 | 190 | Pass | None |
+| us_10y | US Treasury | XML API → month-end | 2012-01-31 | 2026-11-30 | 179 | Pass | None |
+| us_cpi_u | BLS | JSON API | 2012-01-01 | 2026-10-01 | 177 | Pass | 1 missing month(s) |
+| yield_ratio | RBI + US Treasury | HTML + XML API | 2012-01-31 | 2026-06-30 | 174 | Pass | Stale |
+| yield_spread | RBI + US Treasury | HTML + XML API | 2012-01-31 | 2026-06-30 | 174 | Pass | Stale |
+
+Fiscal coverage ends at the last projection in FY2031–32. The latest actual is FY2024–25 for both series. Dates identify the fiscal year or quarter by its first day and month-end financial series by calendar month-end. The RER and US CPI omit October 2025. Core CPI omits March–May 2020 and the three corresponding YoY comparisons in 2021. The latest ingested Handbook tables for FX and yields end in June 2026, which also limits the four derived series that need them.
