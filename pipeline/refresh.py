@@ -49,31 +49,53 @@ def prepare(frame: pd.DataFrame) -> Candidate:
     return Candidate(frame, result)
 
 
-def refresh_cpi(snapshot=None):
-    """Replay a raw snapshot or obtain a new release. Validate before writing."""
+def publish_dataset(name, payload, candidate):
+    """Stage a validated dataset and retain each publisher response for replay."""
     import gzip
     import json
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
-    from pipeline.sources.mospi import build_cpi, fetch_cpi
 
     root = Path(__file__).resolve().parents[1] / "data"
-    payload = fetch_cpi() if snapshot is None else snapshot
-    candidate = build_cpi(payload)
     raw = gzip.compress(json.dumps(payload, separators=(",", ":")).encode(), mtime=0)
     with TemporaryDirectory(dir=root) as stage:
         staged = Path(stage)
-        (staged / "cpi.json.gz").write_bytes(raw)
-        candidate.observations.to_csv(staged / "cpi.csv", index=False)
+        (staged / f"{name}.json.gz").write_bytes(raw)
+        candidate.observations.to_csv(staged / f"{name}.csv", index=False)
         metadata_path = root / "metadata.json"
         metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
         metadata.update(candidate.metadata)
         (staged / "metadata.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
-        for name, dest in (("cpi.json.gz", "raw"), ("cpi.csv", "processed"), ("metadata.json", "")):
-            (staged / name).replace(root / dest / name)
+        for filename, dest in ((f"{name}.json.gz", "raw"), (f"{name}.csv", "processed"), ("metadata.json", "")):
+            (staged / filename).replace(root / dest / filename)
     return candidate
 
 
+def refresh_cpi(snapshot=None):
+    from pipeline.sources.mospi import build_cpi, fetch_cpi
+
+    payload = fetch_cpi() if snapshot is None else snapshot
+    return publish_dataset("cpi", payload, build_cpi(payload))
+
+
+def refresh_repo():
+    import gzip
+    import json
+    from pathlib import Path
+
+    from pipeline.sources.rbi import build_repo, fetch_repo
+
+    raw = Path(__file__).resolve().parents[1] / "data/raw/repo.json.gz"
+    prior = json.loads(gzip.decompress(raw.read_bytes())) if raw.exists() else {}
+    payload = fetch_repo(prior)
+    return publish_dataset("repo", payload, build_repo(payload))
+
+
 if __name__ == "__main__":
-    refresh_cpi()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", choices=["cpi", "repo"])
+    source = parser.parse_args().source
+    {"cpi": refresh_cpi, "repo": refresh_repo}[source]()
