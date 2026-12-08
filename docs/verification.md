@@ -68,3 +68,9 @@ All values and differences are ₹ per US dollar. The Federal Reserve monthly re
 | August 2018 | 69.5465 | [69.5465](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=19933) | [69.6317](https://www.federalreserve.gov/releases/g5/20180904/) | −0.0852 |
 
 The Treasury adapter read 4.44% from the June 30 nominal ten-year XML field. Its retained trading date is June 30, 2026. The joined dashboard spread is 2.2962 percentage points. All three figures match the month-end controls above.
+
+## Computed quarterly GDP growth
+
+The November 28, 2025 release is the last quarterly release on the 2011–12 base. For the four FY2022–23 quarters, the adapter computes 13.4908%, 5.9582%, 4.8441% and 6.8969%. Each agrees with the published 13.5%, 6.0%, 4.8% and 6.9% at one decimal. [MoSPI, Figure 1](https://www.mospi.gov.in/uploads/latestreleasesfiles/1764326755064-GDP%20Press%20Note%20on%20Q2%202025-26N.pdf#page=3)
+
+The November 30, 2026 release uses the 2022–23 base. Computed Q1 and Q2 growth is 6.8592% and 8.1167% for FY2025–26 and 7.8175% and 7.9208% for FY2026–27. These match the four published cells verified above at one decimal. The full dashboard series uses levels from the API vintage retrieved on December 8, 2026. [MoSPI, Statement 2](https://www.mospi.gov.in/uploads/release_calendar/1796035887893_Press_Note_on_GDP_Estimates_for_Q2_2026-27.pdf#page=11)

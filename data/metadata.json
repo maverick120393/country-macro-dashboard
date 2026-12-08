@@ -25,6 +25,15 @@
     "units": "% of GDP",
     "vintage_url": "https://data.imf.org/-/media/iData/External-Storage/Documents/0FA3DC49A04D446E9D69DBEB29979E1C/en/WEOOct2026all.xlsx"
   },
+  "gdp_yoy": {
+    "break_date": "2023-04-01",
+    "first_obs": "2012-04-01",
+    "frequency": "quarterly",
+    "latest_obs": "2026-07-01",
+    "rows": 58,
+    "source_url": "https://api.mospi.gov.in/api/nas/getNASData?series=Current&frequency_code=2&indicator_code=5&base_year=2022-23&limit=100&page=1",
+    "units": "% YoY"
+  },
   "govt_debt": {
     "first_obs": "1991-04-01",
     "frequency": "annual",

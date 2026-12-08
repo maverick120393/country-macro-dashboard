@@ -148,3 +148,84 @@ def build_cpi(snapshot):
         if candidate.metadata[name]["latest_obs"] < "2026-01-01":
             raise ValueError(f"Missing new-basket history for {name}")
     return candidate
+
+
+NAS = "https://api.mospi.gov.in/api/nas/getNASData"
+
+
+def fetch_gdp():
+    payload = {}
+    for base, series in (("2011-12", "Current"), ("2022-23", "Back"), ("2022-23", "Current")):
+        params = dict(series=series, frequency_code=2, indicator_code=5, base_year=base, limit=100)
+        count = 0
+        page = 1
+        while True:
+            url = NAS + "?" + urlencode({**params, "page": page})
+            response = json.loads(fetch_bytes(url))
+            payload[url] = response
+            if not response.get("statusCode"):
+                raise ValueError(f"MoSPI GDP query failed for {base} {series}")
+            if not response.get("data"):
+                if series == "Back" and page == 1 and response.get("msg") == "No Data Found":
+                    break
+                raise ValueError("Empty MoSPI GDP page")
+            meta = response["meta_data"]
+            if meta["page"] != page:
+                raise ValueError("Unexpected GDP page number")
+            count += len(response["data"])
+            if page == meta["totalPages"]:
+                if count != meta["totalRecords"]:
+                    raise ValueError("Incomplete GDP release")
+                break
+            page += 1
+    return payload
+
+
+def fiscal_quarter(day):
+    period = pd.Period(day, freq="Q-MAR")
+    year = period.qyear - 1
+    return f"Q{period.quarter} FY{year}-{(year + 1) % 100:02d}"
+
+
+def build_gdp(payload):
+    from pipeline.validate import COLUMNS
+
+    rows = []
+    for url, page in payload.items():
+        if page.get("statusCode") is not True:
+            raise ValueError("MoSPI GDP source error")
+        for r in page["data"]:
+            if (r["frequency"], r["indicator"], r["unit"]) != ("Quarterly", "Gross Domestic Product", "₹ Crore"):
+                raise ValueError("Unexpected GDP dimensions or units")
+            fy = int(r["year"][:4])
+            quarter = int(r["quarter"].removeprefix("Q"))
+            if quarter not in (1, 2, 3, 4):
+                raise ValueError("Invalid fiscal quarter")
+            period = pd.Period(f"{fy + 1}Q{quarter}", freq="Q-MAR")
+            rows.append((period, r["base_year"], r["series"], float(r["constant_price"]), url))
+    levels = pd.DataFrame(rows, columns=["period", "base", "vintage", "level", "url"])
+    if levels.duplicated(["period", "base", "vintage"]).any() or not levels.level.gt(0).all():
+        raise ValueError("Duplicate or invalid GDP level")
+    start = pd.Period("2013Q1", freq="Q-MAR")
+    seam = pd.Period("2024Q1", freq="Q-MAR")
+    growth = {}
+    for base, group in levels.groupby("base"):
+        group = group.sort_values("vintage").drop_duplicates("period", keep="last").set_index("period")
+        group = group.reindex(pd.period_range(group.index.min(), group.index.max(), freq="Q-MAR"))
+        group["growth"] = 100 * (group.level / group.level.shift(4) - 1)
+        growth[base] = group
+    new = growth["2022-23"]
+    full_back = new.growth.reindex(pd.period_range(start, seam - 1, freq="Q-MAR")).notna().all()
+    chosen = new if full_back else pd.concat([growth["2011-12"].loc[:seam - 1], new.loc[seam:]])
+    chosen = chosen.loc[start:].sort_index()
+    if chosen.growth.isna().any() or not chosen.index.equals(pd.period_range(start, chosen.index.max(), freq="Q-MAR")):
+        raise ValueError("Incomplete quarterly GDP growth")
+    output = []
+    for period, row in chosen.iterrows():
+        day = period.start_time.date().isoformat()
+        output.append([day, "gdp_yoy", row.growth, "% YoY", "quarterly", "MoSPI / NSO", row.url,
+                       f"YoY using quarterly constant-price GDP on the {row.base} base.", row.base,
+                       fiscal_quarter(day)])
+    result = prepare(pd.DataFrame(output, columns=[*COLUMNS, "base_year", "fiscal_quarter"]))
+    result.metadata["gdp_yoy"]["break_date"] = None if full_back else seam.start_time.date().isoformat()
+    return result

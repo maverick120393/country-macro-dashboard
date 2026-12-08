@@ -20,6 +20,22 @@ if cpi_path.exists():
                                   selection_mode="single", key="history")
     cpi = pd.read_csv(cpi_path)
     st.header("Is the economy healthy?")
+    gdp_path = cpi_path.parent / "gdp.csv"
+    if gdp_path.exists():
+        gdp = pd.read_csv(gdp_path, parse_dates=["date"]).set_index("date")
+        with st.container(border=True):
+            st.subheader("Real GDP growth")
+            st.caption("Real GDP, YoY % (computed from MoSPI constant-price levels), quarterly, FY2012-13 onward.")
+            chart = rates_chart(gdp.value.to_frame("Real GDP growth"), window or "5Y", "% year over year")
+            breaks = gdp.index[gdp.base_year.ne(gdp.base_year.shift())][1:]
+            for day in breaks:
+                if chart.data[0].x[0] <= day <= chart.data[0].x[-1]:
+                    chart.add_vline(x=day, line_dash="dash", line_color="#888888")
+                    chart.add_annotation(x=day, y=1, yref="paper", text="GDP base changed", showarrow=False)
+            st.plotly_chart(chart, width="stretch")
+            st.caption(f"{gdp.fiscal_quarter.iloc[-1]} · {gdp.value.iloc[-1]:.1f}% YoY · "
+                       f"[MoSPI quarterly levels]({gdp.source_url.iloc[-1]})")
+
     with st.container(border=True):
         st.subheader("Inflation")
         st.plotly_chart(inflation_chart(cpi, window or "5Y"), width="stretch")

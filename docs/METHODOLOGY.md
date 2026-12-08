@@ -2,9 +2,9 @@
 
 ## Real GDP growth
 
-Use MoSPI's quarterly year-over-year percentage change in real GDP at constant prices. Label quarters by India's April–March financial year. For example, April–June 2023 is Q1 FY2023-24.
+Compute every quarterly year-over-year change as 100 × (current real GDP / real GDP four quarters earlier − 1) using MoSPI's constant-price levels on the same base. Label quarters by India's April–March financial year. For example, April–June 2023 is Q1 FY2023-24.
 
-At ingestion, check the coverage of the official 2022-23-base quarterly back series. Use it across the full available history if it covers the earlier quarters. Otherwise take published 2011-12-base growth through Q4 FY2022-23 and published 2022-23-base growth from Q1 FY2023-24. Mark the series break at Q1 FY2023-24. Every growth rate must compare quarters on the same base. [MoSPI quarterly release](https://www.mospi.gov.in/uploads/release_calendar/1796035887893_Press_Note_on_GDP_Estimates_for_Q2_2026-27.pdf)
+At ingestion, check the coverage of the official 2022-23-base quarterly back series. Use it across the full available history if it covers the earlier quarters. Otherwise use computed 2011-12-base growth through Q4 FY2022-23 and computed 2022-23-base growth from Q1 FY2023-24. Mark the series break at Q1 FY2023-24. Every growth rate must compare quarters on the same base. [MoSPI quarterly release](https://www.mospi.gov.in/uploads/release_calendar/1796035887893_Press_Note_on_GDP_Estimates_for_Q2_2026-27.pdf)
 
 ## Core (computed, RBI definition)
 
