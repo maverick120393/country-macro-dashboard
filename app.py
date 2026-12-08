@@ -1,4 +1,4 @@
-"""Streamlit entry point for the Kellogg FINC-470 India Macro Monitor."""
+"""India Macro Monitor reads only the committed release."""
 
 import json
 from pathlib import Path
@@ -6,198 +6,158 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dashboard.components import indicator_strip, masthead
+from dashboard.charts import (CPI_CORE_NOTE, dated_marker, fiscal_chart, gdp_average, gdp_chart,
+                              inflation_chart, oil_chart, rates_chart)
+from dashboard.components import card_footer, card_title, indicator_strip, masthead, number
 from dashboard.theme import apply_theme, publication_chart
-from dashboard.charts import CPI_CORE_NOTE, annotate_events, inflation_chart, oil_chart, rates_chart
 from pipeline.sources.mospi import PORTAL
-from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC_PAGE
-from pipeline.sources.rbi import FX_NOTE, HANDBOOK, YIELD_NOTE
-from pipeline.transforms import inr_oil_price, monthly_policy, yield_comparison
+from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC
+from pipeline.sources.rbi import FX_NOTE, YIELD_NOTE
+
+DATA = Path(__file__).resolve().parent / "data"
+SHUTDOWN = "https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm"
+BLS = "https://data.bls.gov/timeseries/CUUR0000SA0"
+WEO = "https://data.imf.org/en/datasets/IMF.RES:WEO"
+TREASURY = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
+
+
+def render(fig, units):
+    st.plotly_chart(publication_chart(fig, units), width="stretch", config={"displayModeBar": False})
+
+
+def section(anchor, title):
+    block = st.container(key=f"section_{anchor}")
+    block.header(title, anchor=anchor)
+    return block
+
+
+def selected(frame, *series):
+    return frame.loc[frame.series.isin(series)]
+
+
+def wide(rows, labels, frequency):
+    frame = rows.pivot(index="date", columns="series", values="value")
+    return frame[list(labels)].rename(columns=labels).asfreq(frequency)
+
+
+def month(row):
+    return row.date.strftime("%b %Y")
+
 
 st.set_page_config(page_title="India Macro Monitor", layout="wide")
 apply_theme()
-cpi_path = Path(__file__).parent / "data/processed/cpi.csv"
-metadata_path = cpi_path.parent.parent / "metadata.json"
-metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+data = {f.stem: pd.read_csv(f, parse_dates=["date"]) for f in (DATA / "processed").glob("*.csv")}
+metadata = json.loads((DATA / "metadata.json").read_text())
+states = masthead(metadata, DATA)
+indicator_strip(data, states)
+window = st.segmented_control("History", ["5Y", "10Y", "Max"], default="5Y", key="history") or "5Y"
 
+health = section("health", "Is the economy healthy?")
+growth, prices = health.columns(2, gap="large")
+gdp = data["gdp"]
+latest = gdp.iloc[-1]
+with growth:
+    card_title("Real GDP growth", f"{number(latest.value, 1)}%", latest.fiscal_quarter)
+    st.caption("Real GDP, YoY % (computed from MoSPI constant-price levels), quarterly, FY2012-13 onward.")
+    render(gdp_chart(gdp, window), "% YoY")
+    card_footer("gdp", "% YoY", "Quarterly", [("MoSPI", latest.source_url)], latest.fiscal_quarter,
+                "Same-base growth", [f"The dotted line is the {gdp_average(gdp):.1f}% arithmetic mean of quarterly YoY growth "
+                "from FY2012-13 onward, excluding FY2020-21 and FY2021-22. The average stays fixed across history windows.",
+                "The base changes from 2011-12 to 2022-23 in Q1 FY2023-24. Each quarter uses a prior-year comparator on the same base."], gdp)
 
-def show_stale(series, label):
-    record = metadata.get(series, {})
-    if record.get("validation", {}).get("stale"):
-        st.caption(f"Stale · {label} through {pd.Timestamp(record['latest_obs']):%B %Y}.")
+cpi = data["cpi"]
+latest = selected(cpi, "cpi_headline_yoy").iloc[-1]
+with prices:
+    card_title("Inflation", f"{number(latest.value)}%", f"Headline · {month(latest)}")
+    st.caption("All-India Combined CPI · Core (computed, RBI definition)")
+    render(inflation_chart(cpi, window), "% YoY")
+    card_footer("inflation", "% YoY", "Monthly", [("MoSPI", PORTAL)], month(latest), "Headline / weighted core",
+                [CPI_CORE_NOTE, "Core excludes food and household and transport fuels. Missing vehicle-fuel indices leave gaps in March–May 2020 "
+                 "and in the corresponding YoY comparisons in March–May 2021.",
+                 "The January 2026 dashed line marks the 2024 basket. Only same-basket YoY growth rates are joined."], cpi)
 
+derived = data["derived"]
+yields = data["india_10y"]
+rbi_yield = yields.source_url.iloc[-1]
+rbi_fx = data["fx"].source_url.iloc[-1]
+policy = section("policy", "Is monetary policy credible?")
+with policy:
+    rows = pd.concat([selected(derived, "repo_month_end", "real_policy"), yields])
+    rates = wide(rows, {"repo_month_end":"Repo", "india_10y":"India 10Y", "real_policy":"Real repo"}, "ME")
+    real = selected(rows, "real_policy").iloc[-1]
+    card_title("Policy rates and the 10-year yield", f"{number(rates['Repo'].dropna().iloc[-1])}%",
+               f"Month-end repo · {rates['Repo'].last_valid_index():%b %Y}")
+    st.caption("Month-end · policy rate, real policy rate and government bond yield")
+    render(rates_chart(rates, window, "%"), "% / pp")
+    card_footer("policy", "% / pp", "Month-end", [("RBI", rbi_yield), ("MoSPI", PORTAL)], f"{rates.index[-1]:%b %Y}",
+                "Repo less headline CPI", [YIELD_NOTE, f"The real rate uses the month-end repo less the same month’s headline CPI YoY. "
+                f"Its latest observation is {month(real)}. The repo tile also includes decisions after the last completed month."], rows)
 
-if cpi_path.exists():
-    masthead(metadata, cpi_path.parent)
-    indicator_strip(cpi_path.parent)
-    window = st.segmented_control("History", ["5Y", "10Y", "Max"], default="5Y",
-                                  selection_mode="single", key="history")
-    cpi = pd.read_csv(cpi_path)
-    with st.container(key="healthy"):
-        st.header("Is the economy healthy?", anchor="health")
-        left, right = st.columns(2, gap="large")
-        gdp_path = cpi_path.parent / "gdp.csv"
-        if gdp_path.exists():
-            gdp = pd.read_csv(gdp_path, parse_dates=["date"]).set_index("date")
-            with left:
-                st.subheader("Real GDP growth")
-                st.html(f'<div class="chart-val">{gdp.value.iloc[-1]:.1f}%</div><div class="chart-label">{gdp.fiscal_quarter.iloc[-1]}</div>')
-                st.caption("Real GDP, YoY % (computed from MoSPI constant-price levels), quarterly, FY2012-13 onward.")
-                chart = rates_chart(gdp.value.to_frame("Real GDP growth"), window or "5Y", "% year over year")
-                breaks = gdp.index[gdp.base_year.ne(gdp.base_year.shift())][1:]
-                for day in breaks:
-                    if chart.data[0].x[0] <= day <= chart.data[0].x[-1]:
-                        chart.add_vline(x=day, line_dash="dash", line_color="#888888")
-                        chart.add_annotation(x=day, y=1, yref="paper", text="GDP base changed", showarrow=False)
-                annotate_events(chart, gdp.value, {
-                    "2020-04-01": "National lockdown",
-                    "2020-07-01": "Reopening narrowed the contraction",
-                    "2021-04-01": "Comparison with the lockdown quarter",
-                    "2021-07-01": "The year-earlier comparison strengthened",
-                    "2022-04-01": "Recovery from the second-wave quarter",
-                })
-                st.plotly_chart(publication_chart(chart, "% YoY"), width="stretch", config={"displayModeBar": False})
-                st.caption(f"{gdp.fiscal_quarter.iloc[-1]} · {gdp.value.iloc[-1]:.1f}% YoY · "
-                           f"[MoSPI quarterly levels]({gdp.source_url.iloc[-1]})")
+external = section("external", "Can India pay its way with the rest of the world?")
+currency, goods = external.columns(2, gap="large")
+with currency:
+    rows = selected(derived, "rer")
+    last = rows.iloc[-1]
+    card_title("The rupee in real terms", number(last.value, 1), f"Real exchange rate index · {month(last)}")
+    fig = rates_chart(wide(rows, {"rer":"Rupee"}, "MS"), window, "Mean = 100")
+    fig.add_hline(y=100, line_width=1, line_dash="dot")
+    dated_marker(fig, "2013-05-01", "Taper tantrum", anchor="left")
+    dated_marker(fig, "2016-11-01", "Demonetisation", y=1.13, anchor="left")
+    render(fig, "Mean = 100")
+    card_footer("rer", "Index", "Monthly", [("RBI", rbi_fx), ("MoSPI", PORTAL), ("BLS", BLS)], month(last),
+                "Mean = 100 · ₹ per US dollar", [FX_NOTE, "Invert ₹ per US dollar, multiply by India CPI / US CPI and rebase "
+                "to a full-sample mean of 100. Above 100 indicates a historically expensive rupee and below 100 a cheap rupee.",
+                f"October 2025 is blank because BLS could not publish the US all-items CPI during the shutdown. [BLS notice]({SHUTDOWN})"], rows)
 
-        with right:
-            st.subheader("Inflation")
-            headline = cpi.loc[cpi.series.eq("cpi_headline_yoy")].iloc[-1]
-            st.html(f'<div class="chart-val">{headline.value:.2f}%</div><div class="chart-label">Headline · {pd.Timestamp(headline.date):%B %Y}</div>')
-            st.caption("All-India Combined CPI · year-over-year change, monthly.")
-            st.plotly_chart(publication_chart(inflation_chart(cpi, window or "5Y"), "% YoY"),
-                            width="stretch", config={"displayModeBar": False})
-            st.caption(CPI_CORE_NOTE)
-            st.caption("Missing vehicle-fuel observations leave gaps in March–May 2020 and in "
-                       "the corresponding year-over-year comparisons in March–May 2021.")
-            latest = pd.to_datetime(cpi.date.max()).strftime("%B %Y")
-            st.caption(f"Monthly · Latest observation {latest} · Headline CPI and weighted core, "
-                       f"year-over-year change · [MoSPI / NSO]({PORTAL})")
-else:
-    st.info("The first verified data release is pending.")
+with goods:
+    trade = data["trade"]
+    names = {"trade_export_12m":"Exports", "trade_import_12m":"Imports", "trade_balance_12m":"Balance"}
+    average = wide(selected(trade, *names), names, "MS").loc["2012":]
+    last = selected(trade, "trade_balance_12m").iloc[-1]
+    card_title("Goods trade balance", f"{number(last.value)} $bn", f"12-month average · {month(last)}")
+    render(rates_chart(average, window, "USD billions"), "$bn")
+    card_footer("trade", "USD bn", "Monthly", [("DGCI&S exports", selected(trade, "trade_export").source_url.iloc[-1]),
+                ("imports", selected(trade, "trade_import").source_url.iloc[-1])], month(last), "12-month mean",
+                ["Balance is merchandise exports less imports. Each line averages twelve consecutive monthly flows. "
+                 "The download includes the original monthly flows and their moving averages."], trade)
 
-if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name in ("india_10y", "repo")):
-    st.header("Is monetary policy credible?", anchor="policy")
-    repo = pd.read_csv(cpi_path.parent / "repo.csv")
-    yields = pd.read_csv(cpi_path.parent / "india_10y.csv", parse_dates=["date"])
-    # Limit carry-forward to the final month covered by this committed release.
-    policy = monthly_policy(repo, cpi, max(repo.date.max(), cpi.date.max()))
-    policy.columns = ["Repo rate", "Real policy rate"]
-    policy["India 10-year"] = yields.set_index("date").value
-    with st.container(border=True):
-        st.subheader("Policy rates and the government bond yield")
-        st.caption("India · month-end · percent per annum")
-        show_stale("india_10y", "RBI Handbook yield")
-        st.plotly_chart(rates_chart(policy, window or "5Y", "%"), width="stretch")
-        st.caption(YIELD_NOTE)
-        st.caption(f"Ten-year yield through {yields.date.max():%B %Y}. "
-                   f"Real policy rate through {policy['Real policy rate'].last_valid_index():%B %Y}, "
-                   f"calculated as the month-end repo rate less that month’s headline CPI inflation. "
-                   f"[RBI repo history]({HANDBOOK}) · [RBI yields]({yields.source_url.iloc[-1]}) · "
-                   f"[MoSPI CPI]({PORTAL})")
+fiscal = section("fiscal", "Is the government solvent?")
+for col, key, title in zip(fiscal.columns(2, gap="large"), ("govt_debt", "fiscal_balance"),
+                          ("General government gross debt", "Fiscal balance"), strict=True):
+    with col:
+        rows = selected(data["weo"], key)
+        actual = rows.loc[rows.status.eq("actual")].iloc[-1]
+        card_title(title, f"{number(actual.value, 3)}%", f"Share of GDP · {actual.fiscal_year} actual")
+        render(fiscal_chart(rows, window), "% of GDP")
+        card_footer(key, "% GDP", "Annual", [("IMF WEO", WEO)], f"{actual.fiscal_year} actual",
+                    "April–March FY", [f"The IMF labels the year by its April start. The dotted divider marks the first estimate. "
+                    f"The dashed segment includes staff estimates and projections through {rows.fiscal_year.iloc[-1]}."], rows)
 
-derived_path = cpi_path.parent / "derived.csv"
-if derived_path.exists():
-    derived = pd.read_csv(derived_path, parse_dates=["date"])
-    st.header("Can India pay its way with the rest of the world?", anchor="external")
-    rer = derived.loc[derived.series == "rer"].set_index("date")
-    with st.container(border=True):
-        st.subheader("The rupee in real terms")
-        show_stale("rer", "RER inputs")
-        figure = rates_chart(rer.value.asfreq("MS").to_frame("Real exchange rate"),
-                             st.session_state.get("history") or "5Y", "Sample mean = 100")
-        figure.add_hline(y=100, line_dash="dash")
-        st.plotly_chart(figure, width="stretch")
-        st.caption(f"Monthly · Through {rer.index[-1]:%B %Y} · Above 100 means the rupee is expensive "
-                   "relative to its sample history. Below 100 means it is cheap relative to that history.")
-        st.caption("October 2025 is blank because BLS could not publish the all-items US CPI "
-                   "during the federal shutdown. [BLS shutdown notice](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm)")
-        st.caption(FX_NOTE)
-        st.caption(f"Reciprocal of ₹ per US dollar × India CPI / US CPI, rebased to mean 100. "
-                   f"[RBI]({rer.source_url.iloc[-1]}) · [MoSPI]({PORTAL}) · "
-                   "[BLS](https://data.bls.gov/timeseries/CUUR0000SA0)")
-    trade_path = cpi_path.parent / "trade.csv"
-    if trade_path.exists():
-        trade = pd.read_csv(trade_path, parse_dates=["date"])
-        averaged = trade.loc[trade.series.str.endswith("_12m")].pivot(index="date", columns="series", values="value")
-        with st.container(border=True):
-            st.subheader("Goods trade balance")
-            st.plotly_chart(rates_chart(averaged.rename(columns={"trade_export_12m": "Exports",
-                "trade_import_12m": "Imports", "trade_balance_12m": "Balance"}),
-                st.session_state.get("history") or "5Y", "USD billion"), width="stretch")
-            st.caption(f"Monthly · 12-month moving average · Through {averaged.index[-1]:%B %Y} · "
-                       "[DGCI&S exports](https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new) · "
-                       "[DGCI&S imports](https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new)")
+markets = section("markets", "What do markets think?")
+with markets:
+    rows = selected(derived, "yield_spread", "yield_ratio")
+    spread = selected(rows, "yield_spread").iloc[-1]
+    ratio = selected(rows, "yield_ratio").iloc[-1]
+    card_title("India–US 10-year yield spread", f"{number(spread.value)} pp", f"Gross yield ratio {ratio.value:.4f} · {month(ratio)}")
+    st.caption("Month-end · India 10-year government yield less US Treasury 10-year par yield")
+    fig = rates_chart(wide(rows, {"yield_spread":"Spread"}, "ME"), window, "pp")
+    dated_marker(fig, "2013-05-31", "Taper tantrum", anchor="left")
+    render(fig, "pp")
+    card_footer("spread", "pp / ratio", "Month-end", [("RBI", rbi_yield), ("US Treasury", TREASURY)], month(spread),
+                "India − US", [YIELD_NOTE, "Use RBI’s reported month-end yield and the last available US trading day of that calendar month. "
+                "The gross yield ratio is (1 + India yield) / (1 + US yield), with yields in decimals.",
+                "Currency, inflation, term premia and credit risk all influence this cross-currency spread."], rows)
 
-weo_path = cpi_path.parent / "weo.csv"
-if weo_path.exists():
-    fiscal = pd.read_csv(weo_path, parse_dates=["date"])
-    st.header("Is the government solvent?", anchor="fiscal")
-    for key, label in (("govt_debt", "General government gross debt"), ("fiscal_balance", "Fiscal balance")):
-        values = fiscal.loc[fiscal.series == key].set_index("date")
-        with st.container(border=True):
-            st.subheader(label)
-            actuals = values.loc[values.status.eq("actual")]
-            estimates = values.loc[values.status.ne("actual")]
-            visible_window = st.session_state.get("history") or "5Y"
-            start = actuals.index[-1] - pd.DateOffset(years={"5Y": 5, "10Y": 10}.get(visible_window, 100))
-            plotted = pd.concat([actuals.value.rename("Actual"), pd.concat([actuals.value.tail(1),
-                                 estimates.value]).rename("Estimate / projection")], axis=1).loc[start:]
-            figure = rates_chart(plotted, "Max", "% of GDP")
-            annotate_events(figure, values.value, {"2020-04-01": "Pandemic fiscal support and lower output"})
-            figure.add_vline(x=estimates.index[0], line_dash="dash")
-            figure.update_xaxes(tickmode="array", tickvals=plotted.index[::max(1, len(plotted)//7)],
-                                ticktext=values.fiscal_year.loc[plotted.index[::max(1, len(plotted)//7)]])
-            st.plotly_chart(figure, width="stretch")
-            st.caption(f"Annual · Latest actual {actuals.fiscal_year.iloc[-1]} · "
-                       f"Estimates and projections through {estimates.fiscal_year.iloc[-1]} · "
-                       "[IMF World Economic Outlook](https://data.imf.org/en/datasets/IMF.RES:WEO)")
-
-treasury_path = cpi_path.parent / "treasury.csv"
-india_path = cpi_path.parent / "india_10y.csv"
-if treasury_path.exists() and india_path.exists():
-    st.header("What do markets think?", anchor="markets")
-    us = pd.read_csv(treasury_path)
-    india = pd.read_csv(india_path)
-    comparison = yield_comparison(india, us)
-    comparison.index = pd.to_datetime(comparison.index)
-    with st.container(border=True):
-        st.subheader("India–US 10-year yield spread")
-        st.caption("Government bond yields · month-end")
-        show_stale("yield_spread", "Matched yields")
-        st.plotly_chart(rates_chart(comparison.spread.to_frame("India minus US"),
-                                    st.session_state.get("history") or "5Y", "Percentage points"),
-                        width="stretch")
-        st.caption(f"Through {comparison.index[-1]:%B %Y} · Gross yield ratio "
-                   f"{comparison.ratio.iloc[-1]:.4f} · (1 + India yield) / (1 + US yield), "
-                   "with yields in decimal form. The spread includes currency, inflation and "
-                   "term premia alongside credit risk.")
-        st.caption(YIELD_NOTE)
-        st.caption(f"[RBI Handbook]({india.source_url.iloc[-1]}) · [US Treasury]({us.source_url.iloc[-1]})")
-
-oil_path = cpi_path.parent / "oil.csv"
-if oil_path.exists():
-    st.header("Swing factor: What could knock India off course?", anchor="oil")
-    oil = pd.read_csv(oil_path)
-    with st.container(border=True):
-        st.subheader("Indian basket crude")
-        st.plotly_chart(oil_chart(oil, st.session_state.get("history") or "5Y"), width="stretch")
-        recent = oil.iloc[-1]
-        st.caption(f"Monthly average · {pd.Timestamp(recent.date):%B %Y} · "
-                   f"USD {recent.value:.2f} per barrel · [PPAC]({PPAC_PAGE})")
-        st.caption(MIX_NOTE)
-
-        fx_path = cpi_path.parent / "fx.csv"
-        if fx_path.exists():
-            fx = pd.read_csv(fx_path)
-            show_stale("oil_inr", "INR conversion inputs")
-            converted = inr_oil_price(oil, fx).to_frame()
-            converted.index = pd.to_datetime(converted.index)
-            fig = rates_chart(converted, st.session_state.get("history") or "5Y", "₹ per barrel")
-            annotate_events(fig, converted.iloc[:, 0], {"2026-03-01": "Supply disruption and new basket mix",
-                                                       "2026-06-01": "Crude prices fell during the June ceasefire",
-                                                       "2026-11-01": "Gulf exports recovered from earlier disruptions"})
-            st.plotly_chart(fig, width="stretch")
-            st.caption(f"USD per barrel × ₹ per US dollar · Through {converted.index[-1]:%B %Y} · "
-                       f"₹{converted.iloc[-1, 0]:,.2f} per barrel · [RBI FX]({fx.source_url.iloc[-1]})")
-            st.caption(FX_NOTE)
+oil_section = section("oil", "Swing factor: What could knock India off course?")
+for col, unit, all_rows in zip(oil_section.columns(2, gap="large"), ("USD", "INR"),
+                              (data["oil"], selected(derived, "oil_inr")), strict=True):
+    with col:
+        last = all_rows.iloc[-1]
+        dollar = unit == "USD"
+        symbol = "$" if dollar else "₹"
+        card_title(f"Indian basket crude in {unit}", f"{symbol}{number(last.value)}", f"Per barrel · {month(last)}")
+        render(oil_chart(all_rows, window), f"{symbol}/bbl")
+        sources = [("PPAC", PPAC)] if dollar else [("PPAC", PPAC), ("RBI", rbi_fx)]
+        card_footer(f"oil-{unit.lower()}", f"{unit}/bbl", "Monthly", sources, month(last),
+                    "Monthly average" if dollar else "USD/bbl × ₹ per US dollar",
+                    [MIX_NOTE] if dollar else [MIX_NOTE, FX_NOTE, "Multiply the PPAC price by the same month's average exchange rate."], all_rows)

@@ -1,28 +1,53 @@
-"""Header, section navigation, and observations used in the eight KPI tiles."""
+"""Publication header, release status, KPI strip and shared card elements."""
 
 from base64 import b64encode
 from html import escape
+import json
 
 import pandas as pd
 import streamlit as st
 
 
-def masthead(metadata, data_dir):
-    refresh = pd.Timestamp(metadata["rer"]["published_at_utc"])
-    actual = []
-    for path in data_dir.glob("*.csv"):
-        frame = pd.read_csv(path)
-        if "status" in frame:
-            frame = frame.loc[frame.status.eq("actual")]
-        actual.append(frame.date.max())
-    latest = pd.Timestamp(max(actual))
+def number(value, precision=2, signed=False):
+    return format(value, f"{'+' if signed else ''},.{precision}f").replace("-", "−")
+
+
+def release_status(metadata, log_path):
+    runs = [json.loads(line) for line in log_path.read_text().splitlines() if line.strip()] if log_path.exists() else []
+    published = [v["published_at_utc"] for v in metadata.values() if v.get("published_at_utc")]
+    successful = [run["finished_at_utc"] for run in runs if run["status"] == "success"]
+    stamp = pd.Timestamp(max(successful or published))
+    run = runs[-1] if runs else {}
+    states = {}
+    for series, info in metadata.items():
+        result = run.get("series", {}).get(series, {}).get("status", "validated")
+        if info.get("validation", {}).get("stale"):
+            result = "stale"
+        states[series] = result
+    label = run.get("status", "Release validated")
+    if not run and "stale" in states.values():
+        label = "Stale series"
+    return stamp, label, states
+
+
+def masthead(metadata, directory):
+    stamp, label, states = release_status(metadata, directory / "refresh_log.jsonl")
+    india, central = stamp.tz_convert("Asia/Kolkata"), stamp.tz_convert("America/Chicago")
+    central_fmt = "%H:%M CT" if india.date() == central.date() else "%-d %b %Y, %H:%M CT"
+    rows = "".join(f'<li><span>{escape(key.replace("_"," "))}</span><b>{escape(state)}</b></li>'
+                   for key, state in states.items())
     with st.container(key="masthead"):
         st.html('<div class="mast-rule"><span>International Finance</span>'
                 '<span class="course">Kellogg · FINC-470</span></div>')
         st.title("India Macro Monitor")
-        st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions · primary sources</p>'
-                f'<div class="dates"><div><small>Last successful refresh</small><b>{refresh:%d %b %Y · %H:%M UTC}</b></div>'
-                f'<div><small>Latest observation</small><b>{latest:%d %b %Y}</b></div></div></div>')
+        st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions'
+                f'<span class="bullet">·</span>primary sources</p><div class="dates"><div>'
+                f'<small>Last successful refresh</small><b>{india:%-d %b %Y, %H:%M IST} · '
+                f'{central.strftime(central_fmt)}</b></div>'
+                f'<div class="run-status" tabindex="0" aria-label="Per-series release status">'
+                f'<span class="pill">{escape(label.capitalize())}</span>'
+                f'<div class="status-panel"><b>Series status</b><ul>{rows}</ul></div></div></div></div>')
+    return states
 
 
 def sparkline(frame):
@@ -49,36 +74,67 @@ def sparkline(frame):
             f'url(data:image/svg+xml;base64,{encoded})"></span>')
 
 
-def indicator_strip(data_dir):
+def indicator_strip(data, states):
     specs = (
-        ("gdp", "gdp_yoy", "Real GDP growth", "%", "pp", "health"),
-        ("cpi", "cpi_headline_yoy", "Headline inflation", "%", "pp", "health"),
-        ("repo", "rbi_repo", "Policy repo rate", "%", "pp", "policy"),
-        ("derived", "rer", "Real exchange rate", "index", "pts", "external"),
-        ("trade", "trade_balance_12m", "Goods balance · 12m avg", "$bn", "$bn", "external"),
-        ("weo", "govt_debt", "Government debt", "% GDP", "pp", "fiscal"),
-        ("derived", "yield_spread", "India–US 10Y spread", "pp", "pp", "markets"),
-        ("oil", "indian_basket_usd", "Indian basket crude", "$/bbl", "$/bbl", "oil"),
+        ("gdp", "gdp_yoy", "Real GDP growth", "%", "pp", "health", 1, "prior qtr"),
+        ("cpi", "cpi_headline_yoy", "Headline inflation", "%", "pp", "health", 2, "prior month"),
+        ("repo", "rbi_repo", "Policy repo rate", "%", "pp", "policy", 2, "prior decision"),
+        ("derived", "rer", "Real exchange rate", "%", "pts", "external", 1, "prior month"),
+        ("trade", "trade_balance_12m", "Goods balance · 12m avg", "$bn", "$bn", "external", 2, "prior month"),
+        ("weo", "govt_debt", "Government debt", "% GDP", "pp", "fiscal", 3, "prior FY"),
+        ("derived", "yield_spread", "India–US 10Y spread", "pp", "pp", "markets", 2, "prior month"),
+        ("oil", "indian_basket_usd", "Indian basket crude", "$/bbl", "$/bbl", "oil", 2, "prior month"),
     )
     tiles = []
-    for file, key, label, unit, delta_unit, anchor in specs:
-        dataset = pd.read_csv(data_dir / f"{file}.csv")
-        rows = dataset.loc[dataset.series.eq(key)]
+    for file, key, label, unit, delta_unit, anchor, precision, comparison in specs:
+        rows = data[file].loc[data[file].series.eq(key)]
         if "status" in rows:
             rows = rows.loc[rows.status.eq("actual")]
         latest = rows.iloc[-1]
-        day = pd.Timestamp(latest.date)
+        day = latest.date
         period = latest.get("fiscal_quarter", latest.get("fiscal_year", day.strftime("%b %Y")))
         if latest.frequency == "event":
             period = day.strftime("%d %b %Y")
-        change = latest.value - rows.iloc[-2].value
-        tiles.append(f'<a class="kpi" href="#{anchor}"><span class="kpi-name">{escape(label)}</span>'
-                     f'<span class="kpi-mid"><span class="kpi-value">{latest.value:.2f}'
-                     f'<span class="kpi-unit"> {unit}</span></span>{sparkline(rows)}</span>'
-                     f'<span class="kpi-foot"><span>Δ {change:+.2f} {delta_unit}</span>'
+        previous = rows.iloc[-2]
+        change = number(latest.value - previous.value, precision, signed=True)
+        delta = f"{change} {delta_unit} vs {comparison}"
+        if latest.frequency == "monthly" and day.to_period("M") - 1 != previous.date.to_period("M"):
+            delta = "Prior month unavailable"
+        value = number(latest.value, precision)
+        detail = ""
+        if key == "rer":
+            value = number(latest.value - 100, 1, signed=True)
+            detail = f'<span class="kpi-detail">vs {rows.date.iloc[0]:%Y}–{day:%y} avg · {latest.value:.1f} index</span>'
+        state = states[key]
+        warning = " warn" if state.lower() not in {"ok", "success", "validated", "unchanged", "updated"} else ""
+        tiles.append(f'<a class="kpi" href="#{anchor}"><span class="kpi-name">{label}'
+                     f'<i class="status-dot{warning}" title="{escape(state)}" aria-label="{escape(state)}"></i></span>'
+                     f'<span class="kpi-mid"><span class="kpi-value">{value}<span class="kpi-unit"> {unit}</span>'
+                     f'</span>{sparkline(rows)}</span>{detail}<span class="kpi-foot"><span>{delta}</span>'
                      f'<span>{escape(period)}</span></span></a>')
     st.html('<div class="kpi-grid">' + ''.join(tiles) + '</div>')
-    st.html('<nav class="nav-row" aria-label="Economic questions">' + ''.join(
-        f'<a href="#{anchor}">{name}</a>' for anchor, name in (
-            ("health", "Economic health"), ("policy", "Monetary policy"), ("external", "External balance"),
-            ("fiscal", "Fiscal position"), ("markets", "Markets"))) + '</nav>')
+    nav = (("health", "Economy healthy?"), ("policy", "Policy credible?"), ("external", "Paying its way?"),
+           ("fiscal", "Government solvent?"), ("markets", "Markets"), ("oil", "Oil"))
+    st.html('<nav class="nav-row" aria-label="Economic questions">' +
+            ''.join(f'<a href="#{anchor}">{name}</a>' for anchor, name in nav) + '</nav>')
+
+
+def card_title(title, value, context):
+    st.subheader(title)
+    st.html(f'<div class="chart-val">{escape(value)}</div><div class="chart-label">{escape(context)}</div>')
+
+
+def card_footer(key, units, frequency, sources, latest, transform, notes, data, reading=None):
+    links = " / ".join(f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(name)}</a>'
+                       for name, url in sources)
+    fields = [escape(units), escape(frequency), links, escape(latest), escape(transform)]
+    st.html('<div class="card-meta" tabindex="0" aria-label="Chart metadata">' + ' · '.join(fields) + '</div>')
+    if reading:
+        st.markdown(reading["output"])
+    with st.expander("How to read this"):
+        for note in notes:
+            st.markdown(note)
+        if reading:
+            st.caption("Reading rule · " + reading["rule"])
+    st.download_button("Download CSV", data=data.to_csv(index=False, date_format="%Y-%m-%d").encode("utf-8-sig"),
+                       mime="text/csv", file_name=f"india-{key}.csv", key=f"csv-{key}", on_click="ignore")

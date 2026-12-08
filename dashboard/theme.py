@@ -10,10 +10,11 @@ def apply_theme():
     .stApp {--ink:var(--st-text-color,currentColor);--rule:color-mix(in srgb,currentColor 25%,transparent);
       --muted:color-mix(in srgb,currentColor 78%,transparent);--accent:var(--st-primary-color,#985019);}
     .stMainBlockContainer {max-width:1344px;padding:1.35rem clamp(1.2rem,4vw,4.2rem) 4rem;}
-    header[data-testid="stHeader"] {background:transparent;height:.75rem;}
+    header[data-testid="stHeader"] {background:transparent;height:.75rem;pointer-events:none;}
     [data-testid="stAppDeployButton"] {display:none;}
-    [data-testid="stToolbar"] {position:fixed;top:.25rem;right:.35rem;opacity:0;}
+    [data-testid="stToolbar"] {position:fixed;top:.25rem;right:.35rem;left:auto;width:max-content;opacity:0;pointer-events:none;}
     [data-testid="stToolbar"]:focus-within,[data-testid="stToolbar"]:hover {opacity:1;}
+    [data-testid="stToolbar"] button {pointer-events:auto;}
     .st-key-masthead [data-testid="stVerticalBlock"] {gap:.15rem;}
     .st-key-masthead h1 {font:normal clamp(3.4rem,5.8vw,5.8rem)/1.03 var(--serif);
       letter-spacing:-.055em;padding:.25rem 0 .1rem;}
@@ -40,18 +41,18 @@ def apply_theme():
     .kpi-foot {display:flex;gap:.45rem;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:.69rem;}
     .nav-row {display:flex;flex-wrap:wrap;gap:.4rem 1.3rem;align-items:center;font-size:.78rem;}
     .nav-row a {color:inherit!important;text-underline-offset:4px;}
-    .st-key-healthy {border-top:3px solid currentColor;padding-top:.6rem;}
-    .st-key-healthy h2 {font:normal clamp(2.1rem,3.2vw,3.1rem)/1.05 var(--serif);letter-spacing:-.04em;padding:0 0 .5rem;}
-    .st-key-healthy h3 {font:normal 1.55rem/1.1 var(--serif);letter-spacing:-.02em;padding:.05rem 0;}
-    .st-key-healthy [data-testid="stColumn"] {min-width:0;}
-    .st-key-healthy [data-testid="stCaptionContainer"] p {line-height:1.45;font-size:.79rem;}
+    [class*="st-key-section_"] {border-top:3px solid currentColor;padding-top:.6rem;}
+    [class*="st-key-section_"] h2 {font:normal clamp(2.1rem,3.2vw,3.1rem)/1.05 var(--serif);letter-spacing:-.04em;padding:0 0 .5rem;}
+    [class*="st-key-section_"] h3 {font:normal 1.55rem/1.1 var(--serif);letter-spacing:-.02em;padding:.05rem 0;}
+    [class*="st-key-section_"] [data-testid="stColumn"] {min-width:0;}
+    [class*="st-key-section_"] [data-testid="stCaptionContainer"] p {line-height:1.45;font-size:.79rem;}
     .chart-label {font-size:.72rem;font-weight:600;letter-spacing:.04em;color:var(--muted);}
     .chart-val {font:normal 2.45rem/1.05 var(--serif);letter-spacing:-.04em;}
     .st-key-history [data-testid="stButtonGroup"] {margin-left:auto;}
     @media(max-width:720px) {
       .stMainBlockContainer {padding:1rem 1rem 3rem;}
-      .st-key-healthy [data-testid="stHorizontalBlock"] {flex-direction:column;gap:1rem;}
-      .st-key-healthy [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important;}
+      [class*="st-key-section_"] [data-testid="stHorizontalBlock"] {flex-direction:column;gap:1rem;}
+      [class*="st-key-section_"] [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important;}
       .mast-rule {font-size:.62rem;letter-spacing:.09em;}
       .mast-meta {display:block;} .mast-sub {font-size:1.06rem;}
       .dates {margin-top:.85rem;gap:1.35rem;}
@@ -61,15 +62,49 @@ def apply_theme():
       .kpi-foot {font-size:.65rem;gap:.15rem;} .kpi-unit {font-size:.67rem;} .kpi-value {font-size:2rem;}
       .nav-row {gap:.4rem 1rem;}
     }
+    .bullet {padding:0 .38em;}
+    .dates {align-items:center;flex-wrap:wrap;gap:.6rem 1rem;}
+    .run-status {position:relative;cursor:help;z-index:5;}
+    .pill {display:inline-block;border:1px solid var(--rule);border-radius:1rem;padding:.28rem .6rem;
+      font:600 .69rem system-ui;color:var(--ink);}
+    .pill::before,.status-dot {content:"";display:inline-block;background:#54887e;border-radius:50%;
+      width:6px;height:6px;margin-right:5px;vertical-align:middle;}
+    .status-dot {margin:0 0 0 6px;} .status-dot.warn {background:#b76732;}
+    .status-panel {display:none;position:absolute;top:100%;right:0;padding:.85rem;
+      background:var(--st-background-color);border:1px solid var(--rule);color:var(--ink);
+      font:.77rem/1.45 system-ui;width:255px;max-height:48vh;overflow:auto;box-shadow:0 5px 16px #0002;}
+    .run-status:hover .status-panel,.run-status:focus-within .status-panel {display:block;}
+    .status-panel ul {list-style:none;padding:0;margin:.35rem 0 0;}
+    .status-panel li {display:flex;justify-content:space-between;gap:.5rem;margin:0;}
+    .kpi-detail {font:600 .69rem/1.4 system-ui;display:block;}
+    .kpi-foot {margin-top:.17rem;}
+    .nav-row a + a::before {content:"·";display:inline-block;margin-right:.8rem;color:var(--muted);}
+    .nav-row {gap:.35rem .8rem;}
+    [class*="st-key-section_"] {margin-top:1rem;}
+    [class*="st-key-section_"] h2 {max-width:31ch;}
+    .card-meta {font:.72rem/1.65 system-ui;color:var(--muted);white-space:nowrap;
+      max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;}
+    .card-meta a {color:inherit!important;text-underline-offset:2px;}
+    [class*="st-key-section_"] [data-testid="stExpander"] details {border:0;border-top:1px solid var(--rule);
+      border-radius:0;}
+    [class*="st-key-section_"] [data-testid="stExpander"] summary {padding-left:0;}
+    [class*="st-key-section_"] [data-testid="stDownloadButton"] button {font-size:.8rem;border-radius:.15rem;min-height:1.8rem;}
+    [class*="st-key-section_"] [data-testid="stDownloadButton"] p {font-size:.76rem;}
+    @media(max-width:720px) {
+      .dates {gap:.45rem;} .dates b {font-size:.74rem;}
+      .status-panel {right:0;} .kpi-foot {display:grid;line-height:1.4;}
+      .nav-row a + a::before {margin-right:.35rem;} .nav-row {gap:.4rem .3rem;}
+    }
     </style>
     """)
 
 
 def publication_chart(fig, unit):
-    fig.update_layout(height=255, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      margin=dict(t=15, b=34, l=0, r=8), yaxis_title=unit, hovermode="x unified",
-                      legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font_size=11))
-    fig.update_yaxes(showgrid=True, griddash="dot", gridcolor="rgba(117,124,119,.35)", zeroline=False,
-                     title_font_size=11, tickfont_size=11, automargin=True)
-    fig.update_xaxes(showgrid=False, tickfont_size=11, nticks=5, tickformat="%Y", automargin=True)
+    right = fig.layout.margin.r or 10
+    fig.update_layout(height=286, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      margin=dict(t=43, b=25, l=0, r=right), yaxis_title=unit, hovermode="closest",
+                      showlegend=False, font_family="Arial, sans-serif")
+    fig.update_yaxes(showgrid=True, griddash="dot", gridcolor="rgba(117,124,119,.35)", zeroline=True,
+                     zerolinecolor="rgba(117,124,119,.45)", title_font_size=11, tickfont_size=11, automargin=True)
+    fig.update_xaxes(showgrid=False, tickfont_size=11, nticks=4, tickformat="%Y", automargin=True)
     return fig

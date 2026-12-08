@@ -1,6 +1,9 @@
-"""Capture the design checkpoint from a running local Streamlit app."""
+"""Capture the full offline dashboard in both themes and verify responsive rendering."""
 
 import argparse
+import csv
+from io import StringIO
+from math import ceil
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -8,43 +11,65 @@ from playwright.sync_api import sync_playwright
 OUT = Path(__file__).resolve().parents[1] / "docs/screenshots"
 
 
-def capture(url, theme="light"):
-    OUT.mkdir(exist_ok=True)
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        for name, width in (("desktop", 1440), ("mobile", 390)):
-            page = browser.new_page(viewport={"width": width, "height": 2950 if name == "mobile" else 1600}, color_scheme=theme,
-                                    device_scale_factor=1, is_mobile=name == "mobile", has_touch=name == "mobile")
-            page.goto(url)
-            page.locator(".st-key-healthy .js-plotly-plot").nth(1).wait_for(timeout=90000)
-            page.wait_for_function("document.querySelectorAll('.kpi').length === 8")
-            page.wait_for_function("document.querySelectorAll('.kpi .mini-trend').length === 8 && [...document.querySelectorAll('.mini-trend')].every(el => getComputedStyle(el).backgroundImage.startsWith('url(') && el.clientWidth > 25)")
-            page.evaluate("document.fonts.ready")
-            section = page.locator(".st-key-healthy")
-            box = section.bounding_box()
-            height = int(box["y"] + box["height"] + 10)
-            page.set_viewport_size({"width": width, "height": height})
-            page.wait_for_function("""() => [...document.querySelectorAll('.st-key-healthy .js-plotly-plot')]
-                .every(e => e.clientWidth > 0 && Math.abs(e.clientWidth - e._fullLayout.width) < 3)""")
-            if page.locator("[data-testid=stException]").count():
-                raise ValueError("Streamlit reported an exception")
-            for el in page.locator(".kpi, .st-key-healthy .js-plotly-plot, .mast-meta").all():
-                pos = el.bounding_box()
-                if pos["x"] < -1 or pos["x"] + pos["width"] > width + 1:
-                    raise ValueError(f"Clipped checkpoint element at {width}px: {pos}")
-            box = section.bounding_box()
-            path = OUT / f"checkpoint-{name}-{theme}.png"
-            page.screenshot(path=path, clip={"x": 0, "y": 0, "width": width,
-                                            "height": min(height, int(box["y"] + box["height"] + 6))},
-                            animations="disabled")
-            print(path)
-            page.close()
-        browser.close()
+def capture(browser, url, name, width, theme):
+    page = browser.new_page(viewport={"width": width, "height": 920}, color_scheme=theme,
+                            device_scale_factor=1, is_mobile=name == "mobile", has_touch=name == "mobile")
+    try:
+        page.goto(url)
+        page.locator(".st-key-csv-oil-inr").wait_for(timeout=90000)
+        page.wait_for_function("""() => document.querySelectorAll('.js-plotly-plot').length === 10 &&
+            [...document.querySelectorAll('.js-plotly-plot')].every(e=>e._fullLayout)""")
+        page.evaluate("document.fonts.ready")
+        assert page.locator(".stApp").evaluate("(e)=>getComputedStyle(e).backgroundColor") == (
+            "rgb(20, 34, 37)" if theme == "dark" else "rgb(250, 248, 243)")
+        ink = page.locator(".st-key-section_health path.js-line").first.evaluate("(e)=>getComputedStyle(e).stroke")
+        assert ink == ("rgb(98, 198, 188)" if theme == "dark" else "rgb(20, 108, 101)"), ink
+        labels = page.locator(".st-key-section_health .annotation-text")
+        covid = labels.filter(has_text="COVID base effects")
+        a, b = covid.bounding_box(), labels.filter(has_text="GDP base changed").bounding_box()
+        assert a["y"] + a["height"] < b["y"]
+        assert page.locator(".nav-row a").count() == 6
+        assert page.locator(".kpi .status-dot").count() == 8
+        assert page.locator(".kpi .mini-trend").evaluate_all("""items=>items.length===8 && items.every(
+            e=>e.clientWidth>20 && getComputedStyle(e).backgroundImage.startsWith('url('))""")
+        assert page.locator(".card-meta").count() == 10
+        assert page.locator("details").count() >= 10
+        assert not page.locator("[data-testid=stException]").count()
+        page.locator(".run-status").focus()
+        assert page.locator(".status-panel").is_visible() and page.locator(".status-panel li").count() == 24
+        page.locator(".run-status").evaluate("(e)=>e.blur()")
+        # Exercise every CSV through its normal user-facing control.
+        for button in page.locator("[data-testid=stDownloadButton] button").all():
+            button.evaluate("e=>e.scrollIntoView({block:'center'})")
+            with page.expect_download() as download:
+                button.click()
+            rows = list(csv.DictReader(StringIO(download.value.path().read_text(encoding="utf-8-sig"))))
+            assert rows and {"date", "series", "value", "units", "source_url"} <= rows[0].keys()
+        page.locator(".mast-rule").scroll_into_view_if_needed()
+        height = ceil(page.locator(".stMainBlockContainer").bounding_box()["height"]) + 10
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("""() => [...document.querySelectorAll('.js-plotly-plot')].every(
+            e=>Math.abs(e._fullLayout.width-e.clientWidth)<3 && e._fullLayout.showlegend===false)""")
+        check = page.evaluate("""() => [...document.querySelectorAll('.kpi,.card-meta,.mast-meta,.js-plotly-plot')].every(
+            e=>{const r=e.getBoundingClientRect();return r.left>=-1 && r.right<=innerWidth+1})""")
+        assert check, f"Horizontal overflow at {width}px"
+        assert page.locator(".st-key-csv-oil-inr").bounding_box()["y"] < height
+        path = OUT / f"dashboard-{name}-{theme}.png"
+        page.mouse.move(0, 0)
+        page.screenshot(path=path, animations="disabled")
+        print(f"{path.name} · {width} × {height}", flush=True)
+    finally:
+        page.close()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8501")
-    parser.add_argument("--theme", choices=("dark", "light"), default="light")
     args = parser.parse_args()
-    capture(args.url, args.theme)
+    OUT.mkdir(exist_ok=True)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for theme in ("light", "dark"):
+            for name, width in (("desktop", 1440), ("mobile", 390)):
+                capture(browser, args.url, name, width, theme)
+        browser.close()
