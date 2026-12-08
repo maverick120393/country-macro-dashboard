@@ -6,6 +6,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from dashboard.components import indicator_strip, masthead
+from dashboard.theme import apply_theme, publication_chart
 from dashboard.charts import CPI_CORE_NOTE, annotate_events, inflation_chart, oil_chart, rates_chart
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC_PAGE
@@ -13,8 +15,7 @@ from pipeline.sources.rbi import FX_NOTE, HANDBOOK, YIELD_NOTE
 from pipeline.transforms import inr_oil_price, monthly_policy, yield_comparison
 
 st.set_page_config(page_title="India Macro Monitor", layout="wide")
-st.title("India Macro Monitor")
-st.caption("Kellogg FINC-470 · International Finance")
+apply_theme()
 cpi_path = Path(__file__).parent / "data/processed/cpi.csv"
 metadata_path = cpi_path.parent.parent / "metadata.json"
 metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
@@ -27,47 +28,56 @@ def show_stale(series, label):
 
 
 if cpi_path.exists():
+    masthead(metadata, cpi_path.parent)
+    indicator_strip(cpi_path.parent)
     window = st.segmented_control("History", ["5Y", "10Y", "Max"], default="5Y",
                                   selection_mode="single", key="history")
     cpi = pd.read_csv(cpi_path)
-    st.header("Is the economy healthy?")
-    gdp_path = cpi_path.parent / "gdp.csv"
-    if gdp_path.exists():
-        gdp = pd.read_csv(gdp_path, parse_dates=["date"]).set_index("date")
-        with st.container(border=True):
-            st.subheader("Real GDP growth")
-            st.caption("Real GDP, YoY % (computed from MoSPI constant-price levels), quarterly, FY2012-13 onward.")
-            chart = rates_chart(gdp.value.to_frame("Real GDP growth"), window or "5Y", "% year over year")
-            breaks = gdp.index[gdp.base_year.ne(gdp.base_year.shift())][1:]
-            for day in breaks:
-                if chart.data[0].x[0] <= day <= chart.data[0].x[-1]:
-                    chart.add_vline(x=day, line_dash="dash", line_color="#888888")
-                    chart.add_annotation(x=day, y=1, yref="paper", text="GDP base changed", showarrow=False)
-            annotate_events(chart, gdp.value, {
-                "2020-04-01": "National lockdown",
-                "2020-07-01": "Reopening narrowed the contraction",
-                "2021-04-01": "Comparison with the lockdown quarter",
-                "2021-07-01": "The year-earlier comparison strengthened",
-                "2022-04-01": "Recovery from the second-wave quarter",
-            })
-            st.plotly_chart(chart, width="stretch")
-            st.caption(f"{gdp.fiscal_quarter.iloc[-1]} · {gdp.value.iloc[-1]:.1f}% YoY · "
-                       f"[MoSPI quarterly levels]({gdp.source_url.iloc[-1]})")
+    with st.container(key="healthy"):
+        st.header("Is the economy healthy?", anchor="health")
+        left, right = st.columns(2, gap="large")
+        gdp_path = cpi_path.parent / "gdp.csv"
+        if gdp_path.exists():
+            gdp = pd.read_csv(gdp_path, parse_dates=["date"]).set_index("date")
+            with left:
+                st.subheader("Real GDP growth")
+                st.html(f'<div class="chart-val">{gdp.value.iloc[-1]:.1f}%</div><div class="chart-label">{gdp.fiscal_quarter.iloc[-1]}</div>')
+                st.caption("Real GDP, YoY % (computed from MoSPI constant-price levels), quarterly, FY2012-13 onward.")
+                chart = rates_chart(gdp.value.to_frame("Real GDP growth"), window or "5Y", "% year over year")
+                breaks = gdp.index[gdp.base_year.ne(gdp.base_year.shift())][1:]
+                for day in breaks:
+                    if chart.data[0].x[0] <= day <= chart.data[0].x[-1]:
+                        chart.add_vline(x=day, line_dash="dash", line_color="#888888")
+                        chart.add_annotation(x=day, y=1, yref="paper", text="GDP base changed", showarrow=False)
+                annotate_events(chart, gdp.value, {
+                    "2020-04-01": "National lockdown",
+                    "2020-07-01": "Reopening narrowed the contraction",
+                    "2021-04-01": "Comparison with the lockdown quarter",
+                    "2021-07-01": "The year-earlier comparison strengthened",
+                    "2022-04-01": "Recovery from the second-wave quarter",
+                })
+                st.plotly_chart(publication_chart(chart, "% YoY"), width="stretch", config={"displayModeBar": False})
+                st.caption(f"{gdp.fiscal_quarter.iloc[-1]} · {gdp.value.iloc[-1]:.1f}% YoY · "
+                           f"[MoSPI quarterly levels]({gdp.source_url.iloc[-1]})")
 
-    with st.container(border=True):
-        st.subheader("Inflation")
-        st.plotly_chart(inflation_chart(cpi, window or "5Y"), width="stretch")
-        st.caption(CPI_CORE_NOTE)
-        st.caption("Missing vehicle-fuel observations leave gaps in March–May 2020 and in "
-                   "the corresponding year-over-year comparisons in March–May 2021.")
-        latest = pd.to_datetime(cpi.date.max()).strftime("%B %Y")
-        st.caption(f"Monthly · Latest observation {latest} · Headline CPI and weighted core, "
-                   f"year-over-year change · [MoSPI / NSO]({PORTAL})")
+        with right:
+            st.subheader("Inflation")
+            headline = cpi.loc[cpi.series.eq("cpi_headline_yoy")].iloc[-1]
+            st.html(f'<div class="chart-val">{headline.value:.2f}%</div><div class="chart-label">Headline · {pd.Timestamp(headline.date):%B %Y}</div>')
+            st.caption("All-India Combined CPI · year-over-year change, monthly.")
+            st.plotly_chart(publication_chart(inflation_chart(cpi, window or "5Y"), "% YoY"),
+                            width="stretch", config={"displayModeBar": False})
+            st.caption(CPI_CORE_NOTE)
+            st.caption("Missing vehicle-fuel observations leave gaps in March–May 2020 and in "
+                       "the corresponding year-over-year comparisons in March–May 2021.")
+            latest = pd.to_datetime(cpi.date.max()).strftime("%B %Y")
+            st.caption(f"Monthly · Latest observation {latest} · Headline CPI and weighted core, "
+                       f"year-over-year change · [MoSPI / NSO]({PORTAL})")
 else:
     st.info("The first verified data release is pending.")
 
 if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name in ("india_10y", "repo")):
-    st.header("Is monetary policy credible?")
+    st.header("Is monetary policy credible?", anchor="policy")
     repo = pd.read_csv(cpi_path.parent / "repo.csv")
     yields = pd.read_csv(cpi_path.parent / "india_10y.csv", parse_dates=["date"])
     # Limit carry-forward to the final month covered by this committed release.
@@ -89,7 +99,7 @@ if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name
 derived_path = cpi_path.parent / "derived.csv"
 if derived_path.exists():
     derived = pd.read_csv(derived_path, parse_dates=["date"])
-    st.header("Can India pay its way with the rest of the world?")
+    st.header("Can India pay its way with the rest of the world?", anchor="external")
     rer = derived.loc[derived.series == "rer"].set_index("date")
     with st.container(border=True):
         st.subheader("The rupee in real terms")
@@ -122,7 +132,7 @@ if derived_path.exists():
 weo_path = cpi_path.parent / "weo.csv"
 if weo_path.exists():
     fiscal = pd.read_csv(weo_path, parse_dates=["date"])
-    st.header("Is the government solvent?")
+    st.header("Is the government solvent?", anchor="fiscal")
     for key, label in (("govt_debt", "General government gross debt"), ("fiscal_balance", "Fiscal balance")):
         values = fiscal.loc[fiscal.series == key].set_index("date")
         with st.container(border=True):
@@ -146,7 +156,7 @@ if weo_path.exists():
 treasury_path = cpi_path.parent / "treasury.csv"
 india_path = cpi_path.parent / "india_10y.csv"
 if treasury_path.exists() and india_path.exists():
-    st.header("What do markets think?")
+    st.header("What do markets think?", anchor="markets")
     us = pd.read_csv(treasury_path)
     india = pd.read_csv(india_path)
     comparison = yield_comparison(india, us)
@@ -167,7 +177,7 @@ if treasury_path.exists() and india_path.exists():
 
 oil_path = cpi_path.parent / "oil.csv"
 if oil_path.exists():
-    st.header("Swing factor: What could knock India off course?")
+    st.header("Swing factor: What could knock India off course?", anchor="oil")
     oil = pd.read_csv(oil_path)
     with st.container(border=True):
         st.subheader("Indian basket crude")
