@@ -54,3 +54,7 @@ The public FY2026–27 report follows the historical workbook directly. Use comp
 Monthly average of the official reference rate as published by RBI: FEDAI indicative rates to Apr 2012, RBI reference rate May 2012–9 Jul 2018, FBIL reference rate from 10 Jul 2018. Same concept throughout; no adjustment applied.
 
 Use ₹ per US dollar for the quotation. Multiply the monthly USD/barrel oil price by the same month's monthly-average exchange rate to obtain ₹ per barrel. The INR chart ends at the last common month. For the RER, invert the FX quotation before multiplying by India's CPI relative to US CPI. [RBI Handbook, Table 205](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030)
+
+## Government debt and fiscal balance
+
+India's WEO year denotes the fiscal year beginning in April of that calendar year. Compare the WEO SDMX observations with the matching IMF workbook and read each series' latest actual fiscal year from its own metadata. The October 2026 vintage gives FY2024–25 for both series. Later values include staff estimates and projections. State government outturns can arrive later than central government data. A changed API vintage that fails to reconcile with the available workbook fails validation. [IMF WEO](https://data.imf.org/en/datasets/IMF.RES:WEO)

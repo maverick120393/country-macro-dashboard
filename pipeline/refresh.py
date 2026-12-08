@@ -138,10 +138,16 @@ def refresh_treasury():
     return publish_dataset("treasury", payload, build_treasury(payload))
 
 
+def refresh_weo():
+    from pipeline.sources.imf import fetch_weo, build_weo
+    payload = fetch_weo()
+    return publish_dataset("weo", payload, build_weo(payload))
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi", "treasury"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi", "treasury", "weo"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi, "treasury": refresh_treasury}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi, "treasury": refresh_treasury, "weo": refresh_weo}[source]()
