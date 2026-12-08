@@ -126,10 +126,16 @@ def refresh_fx():
     return publish_dataset("fx", payload, build_fx(payload))
 
 
+def refresh_us_cpi():
+    from pipeline.sources.bls import fetch_cpi, build_cpi
+    payload = fetch_cpi()
+    return publish_dataset("us_cpi", payload, build_cpi(payload))
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi}[source]()

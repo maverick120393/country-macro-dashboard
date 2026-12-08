@@ -129,5 +129,13 @@
     "rows": 190,
     "source_url": "https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new",
     "units": "USD billion"
+  },
+  "us_cpi_u": {
+    "first_obs": "2012-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 177,
+    "source_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026",
+    "units": "1982\u201384=100"
   }
 }
