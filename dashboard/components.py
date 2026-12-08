@@ -36,14 +36,17 @@ def masthead(metadata, directory):
     central_fmt = "%H:%M CT" if india.date() == central.date() else "%-d %b %Y, %H:%M CT"
     rows = "".join(f'<li><span>{escape(key.replace("_"," "))}</span><b>{escape(state)}</b></li>'
                    for key, state in states.items())
+    vintages = "".join(f'<li><span>{escape(k.replace("_", " "))}</span><b>{escape(v.get("latest_actual_fy", v["latest_obs"]))}</b></li>'
+                       for k, v in metadata.items())
     with st.container(key="masthead"):
         st.html('<div class="mast-rule"><span>International Finance</span>'
                 '<span class="course">Kellogg · FINC-470</span></div>')
         st.title("India Macro Monitor")
         st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions'
-                f'<span class="bullet">·</span>primary sources</p><div class="dates"><div>'
+                f' · primary sources</p><div class="dates"><div>'
                 f'<small>Last successful refresh</small><b>{india:%-d %b %Y, %H:%M IST} · '
                 f'{central.strftime(central_fmt)}</b></div>'
+                f'<details class="vintage"><summary>Data vintage</summary><div class="status-panel"><b>Latest observation · fiscal series show latest actual</b><ul>{vintages}</ul></div></details>'
                 f'<div class="run-status" tabindex="0" aria-label="Per-series release status">'
                 f'<span class="pill">{escape(label.capitalize())}</span>'
                 f'<div class="status-panel"><b>Series status</b><ul>{rows}</ul></div></div></div></div>')
@@ -81,7 +84,7 @@ def indicator_strip(data, states):
         ("repo", "rbi_repo", "Policy repo rate", "%", "pp", "policy", 2, "prior decision"),
         ("derived", "rer", "Real exchange rate", "%", "pts", "external", 1, "prior month"),
         ("trade", "trade_balance_12m", "Goods balance · 12m avg", "$bn", "$bn", "external", 2, "prior month"),
-        ("weo", "govt_debt", "Government debt", "% GDP", "pp", "fiscal", 3, "prior FY"),
+        ("weo", "govt_debt", "Government debt", "% GDP", "pp", "fiscal", 1, "prior FY"),
         ("derived", "yield_spread", "India–US 10Y spread", "pp", "pp", "markets", 2, "prior month"),
         ("oil", "indian_basket_usd", "Indian basket crude", "$/bbl", "$/bbl", "oil", 2, "prior month"),
     )
@@ -136,3 +139,35 @@ def card_footer(key, units, frequency, sources, latest, transform, notes, data, 
         st.caption("Reading rule · " + reading["rule"])
     st.download_button("Download CSV", data=data.to_csv(index=False, date_format="%Y-%m-%d").encode("utf-8-sig"),
                        mime="text/csv", file_name=f"india-{key}.csv", key=f"csv-{key}", on_click="ignore")
+
+
+def evidence_sections(directory):
+    from urllib.parse import urljoin
+    import re
+
+    repo = "https://github.com/maverick120393/country-macro-dashboard"
+    docs = directory.parent / "docs"
+    for title, filename in (("Methodology & sources", "METHODOLOGY.md"), ("Refresh log", None),
+                            ("Verification", "verification.md")):
+        with st.expander(title):
+            if filename:
+                report = (docs / filename).read_text().partition("\n")[2]
+                report = re.sub(r"\]\(([^)]+)\)", lambda m: "](" + urljoin(repo + "/blob/main/docs/", m[1]) + ")", report)
+                st.markdown(report)
+            else:
+                path = directory / "refresh_log.jsonl"
+                lines = path.read_text().splitlines() if path.exists() else []
+                records = []
+                for line in lines[-30:][::-1]:
+                    run = json.loads(line)
+                    stamp = pd.Timestamp(run["finished_at_utc"])
+                    updated = [k for k, v in run["series"].items() if v["changed"]]
+                    records.append({"IST": stamp.tz_convert("Asia/Kolkata").strftime("%d %b %Y %H:%M"),
+                                    "US Central": stamp.tz_convert("America/Chicago").strftime("%d %b %Y %H:%M"),
+                                    "Status": run["status"], "Series updated": ", ".join(updated) or "None"})
+                if records:
+                    st.dataframe(pd.DataFrame(records), hide_index=True)
+                else:
+                    st.caption("No automated runs have been recorded yet.")
+    st.divider()
+    st.caption(f"Data are subject to publisher revisions. For educational use. · [GitHub repository]({repo}) · Kellogg FINC-470")

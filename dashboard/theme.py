@@ -62,7 +62,12 @@ def apply_theme():
       .kpi-foot {font-size:.65rem;gap:.15rem;} .kpi-unit {font-size:.67rem;} .kpi-value {font-size:2rem;}
       .nav-row {gap:.4rem 1rem;}
     }
-    .bullet {padding:0 .38em;}
+    .vintage {position:relative;z-index:6;font:600 .76rem system-ui;}
+    .vintage summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+    .vintage[open] .status-panel {display:block;right:0;}
+    @media(max-width:720px) {.vintage[open] .status-panel {position:fixed;left:1rem;right:1rem;top:auto;width:auto;}}
+    [class*="st-key-section_"] h2 {text-wrap:balance;}
+
     .dates {align-items:center;flex-wrap:wrap;gap:.6rem 1rem;}
     .run-status {position:relative;cursor:help;z-index:5;}
     .pill {display:inline-block;border:1px solid var(--rule);border-radius:1rem;padding:.28rem .6rem;

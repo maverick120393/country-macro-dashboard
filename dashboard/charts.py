@@ -67,7 +67,7 @@ def inflation_chart(observations, window):
     chart = rates_chart(frame, window, "% YoY")
     chart.add_hrect(y0=2, y1=6, fillcolor="rgba(62,151,124,.13)", line_width=0, layer="below")
     chart.add_hline(y=4, line_color=RULE, line_width=1, line_dash="dot")
-    chart.add_annotation(x=0, xref="paper", y=4, text="RBI target 4% (2–6%)", xanchor="left",
+    chart.add_annotation(x=0, xref="paper", y=1.14, yref="paper", text="RBI target 4% (2–6%)", xanchor="left",
                          yanchor="bottom", font_size=10, showarrow=False)
     dated_marker(chart, "2026-01-01", "2024 basket")
     return chart

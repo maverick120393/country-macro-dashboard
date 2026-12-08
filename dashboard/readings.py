@@ -72,7 +72,7 @@ def build(data):
 
     real = series("derived", "real_policy")
     store("policy", real, "Compare the month-end repo rate with headline inflation for the same month.",
-          f"In {real.index[-1]:%B %Y}, the repo rate was {relative(real.iloc[-1], 2)} headline inflation.")
+          f"In {real.index[-1]:%B %Y}, the month-end repo rate was {relative(real.iloc[-1], 2)} headline inflation.")
 
     rer = series("derived", "rer")
     store("rer", rer, "Compare the bilateral RER with its full-sample mean of 100.",
@@ -90,7 +90,7 @@ def build(data):
         fy = f"FY{prior_date.year}-{(prior_date.year+1)%100:02}"
         output = f"The {fy} actual is unavailable for comparison."
         if pd.notna(prior):
-            output = f"{title} as a share of GDP was {relative(values.iloc[-1] - prior, 2)} its {fy} level."
+            output = f"{title} as a share of GDP was {relative(values.iloc[-1] - prior, 1)} its {fy} level."
         store(key, values, f"Compare the latest actual with the actual for the fiscal year {years} "
               f"{'year' if years == 1 else 'years'} earlier, in percentage points of GDP.", output)
 

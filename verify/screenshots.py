@@ -17,7 +17,7 @@ def capture(browser, url, name, width, theme):
     try:
         page.goto(url)
         page.locator(".st-key-csv-oil-inr").wait_for(timeout=90000)
-        page.wait_for_function("""() => document.querySelectorAll('.js-plotly-plot').length === 10 &&
+        page.wait_for_function("""() => document.querySelectorAll('.js-plotly-plot').length >= 10 &&
             [...document.querySelectorAll('.js-plotly-plot')].every(e=>e._fullLayout)""")
         page.evaluate("document.fonts.ready")
         assert page.locator(".stApp").evaluate("(e)=>getComputedStyle(e).backgroundColor") == (
@@ -36,8 +36,14 @@ def capture(browser, url, name, width, theme):
         assert page.locator(".card-meta").count() == 10
         assert page.locator("details").count() >= 10
         assert not page.locator("[data-testid=stException]").count()
+        page.get_by_text("Data vintage", exact=True).click()
+        assert page.locator(".vintage li").count() == 24
+        page.get_by_text("Data vintage", exact=True).click()
+        page.get_by_text("Nominal exchange rate · ₹ per US dollar", exact=True).click()
+        assert page.locator(".st-key-section_external .js-plotly-plot:visible").count() == 3
+        page.get_by_text("Nominal exchange rate · ₹ per US dollar", exact=True).click()
         page.locator(".run-status").focus()
-        assert page.locator(".status-panel").is_visible() and page.locator(".status-panel li").count() == 24
+        assert page.locator(".run-status .status-panel").is_visible() and page.locator(".run-status .status-panel li").count() == 24
         page.locator(".run-status").evaluate("(e)=>e.blur()")
         # Exercise every CSV through its normal user-facing control.
         for button in page.locator("[data-testid=stDownloadButton] button").all():
@@ -50,7 +56,7 @@ def capture(browser, url, name, width, theme):
         height = ceil(page.locator(".stMainBlockContainer").bounding_box()["height"]) + 10
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_function("""() => [...document.querySelectorAll('.js-plotly-plot')].every(
-            e=>Math.abs(e._fullLayout.width-e.clientWidth)<3 && e._fullLayout.showlegend===false)""")
+            e=>!e.clientWidth || (Math.abs(e._fullLayout.width-e.clientWidth)<3 && e._fullLayout.showlegend===false))""")
         check = page.evaluate("""() => [...document.querySelectorAll('.kpi,.card-meta,.mast-meta,.js-plotly-plot')].every(
             e=>{const r=e.getBoundingClientRect();return r.left>=-1 && r.right<=innerWidth+1})""")
         assert check, f"Horizontal overflow at {width}px"
@@ -79,11 +85,14 @@ def capture(browser, url, name, width, theme):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8501")
+    parser.add_argument("--checkpoint", action="store_true", help="Only desktop light and mobile dark.")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         for theme in ("light", "dark"):
             for name, width in (("desktop", 1440), ("mobile", 390)):
+                if args.checkpoint and (name, theme) not in {("desktop", "light"), ("mobile", "dark")}:
+                    continue
                 capture(browser, args.url, name, width, theme)
         browser.close()

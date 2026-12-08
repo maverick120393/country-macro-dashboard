@@ -8,7 +8,7 @@ import streamlit as st
 
 from dashboard.charts import (CPI_CORE_NOTE, dated_marker, fiscal_chart, gdp_chart,
                               inflation_chart, oil_chart, rates_chart)
-from dashboard.components import card_footer, card_title, indicator_strip, masthead, number
+from dashboard.components import evidence_sections, card_footer, card_title, indicator_strip, masthead, number
 from dashboard.theme import apply_theme, publication_chart
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC
@@ -87,13 +87,19 @@ with policy:
     rows = pd.concat([selected(derived, "repo_month_end", "real_policy"), yields])
     rates = wide(rows, {"repo_month_end":"Repo", "india_10y":"India 10Y", "real_policy":"Real repo"}, "ME")
     real = selected(rows, "real_policy").iloc[-1]
-    card_title("Policy rates and the 10-year yield", f"{number(rates['Repo'].dropna().iloc[-1])}%",
-               f"Month-end repo · {rates['Repo'].last_valid_index():%b %Y}")
+    decision = data["repo"].iloc[-1]
+    card_title("Policy rates and the 10-year yield", f"{number(decision.value)}%",
+               f"Current repo rate · effective {decision.date:%-d %b %Y}")
     st.caption("Month-end · policy rate, real policy rate and government bond yield")
-    render(rates_chart(rates, window, "%"), "% / pp")
+    fig = rates_chart(rates, window, "%")
+    fig.add_scatter(x=[decision.date], y=[decision.value], mode="markers", name="Repo decision",
+                    marker=dict(symbol="circle-open", size=11, line_width=2, color="#B1774D"),
+                    hovertemplate="Decision effective %{x|%d %b %Y} · %{y:.2f}%<extra></extra>")
+    fig.update_xaxes(range=[pd.Timestamp(fig.data[0].x[0]), max(decision.date, rates.index[-1])+pd.Timedelta(days=7)])
+    render(fig, "% / pp")
     card_footer("policy", "% / pp", "Month-end", [("RBI", rbi_yield), ("MoSPI", PORTAL)], f"{rates.index[-1]:%b %Y}",
                 "Repo less headline CPI", [YIELD_NOTE, f"The real rate uses the month-end repo less the same month’s headline CPI YoY. "
-                f"Its latest observation is {month(real)}. The repo tile also includes decisions after the last completed month."], rows, readings["policy"])
+                f"Its latest observation is {month(real)}. The repo tile also includes decisions after the last completed month. The open circle marks the latest decision."], pd.concat([rows, data["repo"]]), readings["policy"])
 
 external = section("external", "Can India pay its way with the rest of the world?")
 currency, goods = external.columns(2, gap="large")
@@ -102,10 +108,15 @@ with currency:
     last = rows.iloc[-1]
     card_title("The rupee in real terms", number(last.value, 1), f"Real exchange rate index · {month(last)}")
     fig = rates_chart(wide(rows, {"rer":"Rupee"}, "MS"), window, "Mean = 100")
+    fig.add_hrect(y0=90, y1=110, fillcolor="rgba(62,151,124,.13)", line_width=0, layer="below")
     fig.add_hline(y=100, line_width=1, line_dash="dot")
     dated_marker(fig, "2013-05-01", "Taper tantrum", anchor="left")
     dated_marker(fig, "2016-11-01", "Demonetisation", y=1.13, anchor="left")
     render(fig, "Mean = 100")
+    with st.expander("Nominal exchange rate · ₹ per US dollar"):
+        fx = data["fx"]
+        st.caption(f"RBI monthly average · {month(fx.iloc[-1])} · ₹{fx.value.iloc[-1]:.2f} per US dollar")
+        render(rates_chart(wide(fx, {"inr_per_usd":"₹ per US dollar"}, "MS"), window, "₹ per US dollar"), "₹ / US$")
     card_footer("rer", "Index", "Monthly", [("RBI", rbi_fx), ("MoSPI", PORTAL), ("BLS", BLS)], month(last),
                 "Mean = 100 · ₹ per US dollar", [FX_NOTE, "Invert ₹ per US dollar, multiply by India CPI / US CPI and rebase "
                 "to a full-sample mean of 100. Above 100 indicates a historically expensive rupee and below 100 a cheap rupee.",
@@ -117,10 +128,14 @@ with goods:
     average = wide(selected(trade, *names), names, "MS").loc["2012":]
     last = selected(trade, "trade_balance_12m").iloc[-1]
     card_title("Goods trade balance", f"{number(last.value)} $bn", f"12-month average · {month(last)}")
-    render(rates_chart(average, window, "USD billions"), "$bn")
+    fig = rates_chart(average, window, "USD billions")
+    monthly = selected(trade, "trade_balance").set_index("date").loc[fig.data[0].x[0]:]
+    fig.add_bar(x=monthly.index, y=monthly.value, name="Monthly balance", zorder=-1,
+                marker_color="rgba(123,133,140,.45)", hovertemplate="Monthly balance · %{y:.2f} $bn<extra></extra>")
+    render(fig, "$bn")
     card_footer("trade", "USD bn", "Monthly", [("DGCI&S exports", selected(trade, "trade_export").source_url.iloc[-1]),
                 ("imports", selected(trade, "trade_import").source_url.iloc[-1])], month(last), "12-month mean",
-                ["Balance is merchandise exports less imports. Each line averages twelve consecutive monthly flows. "
+                ["Balance is merchandise exports less imports. Bars show the monthly balance. Each line averages twelve consecutive monthly flows. "
                  "The download includes the original monthly flows and their moving averages."], trade, readings["trade"])
 
 fiscal = section("fiscal", "Is the government solvent?")
@@ -129,9 +144,11 @@ for col, key, title in zip(fiscal.columns(2, gap="large"), ("govt_debt", "fiscal
     with col:
         rows = selected(data["weo"], key)
         actual = rows.loc[rows.status.eq("actual")].iloc[-1]
-        card_title(title, f"{number(actual.value, 3)}%", f"Share of GDP · {actual.fiscal_year} actual")
+        vintage = pd.Timestamp(metadata[key]["validation"]["freshness_anchor"]).strftime("%B %Y")
+        publisher = f"IMF WEO, {vintage}"
+        card_title(title, f"{number(actual.value, 1)}%", f"Share of GDP · {actual.fiscal_year} actual · {publisher}")
         render(fiscal_chart(rows, window), "% of GDP")
-        card_footer(key, "% GDP", "Annual", [("IMF WEO", WEO)], f"{actual.fiscal_year} actual",
+        card_footer(key, "% GDP", "Annual", [(publisher, WEO)], f"{actual.fiscal_year} actual",
                     "April–March FY", [f"The IMF labels the year by its April start. The dotted divider marks the first estimate. "
                     f"The dashed segment includes staff estimates and projections through {rows.fiscal_year.iloc[-1]}."], rows, readings[key])
 
@@ -163,3 +180,6 @@ for col, unit, all_rows in zip(oil_section.columns(2, gap="large"), ("USD", "INR
         card_footer(f"oil-{unit.lower()}", f"{unit}/bbl", "Monthly", sources, month(last),
                     "Monthly average" if dollar else "USD/bbl × ₹ per US dollar",
                     [MIX_NOTE] if dollar else [MIX_NOTE, FX_NOTE, "Multiply the PPAC price by the same month's average exchange rate."], all_rows, readings[f"oil-{unit.lower()}"])
+
+
+evidence_sections(DATA)
