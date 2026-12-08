@@ -56,3 +56,13 @@ For October 2026 the Commerce database yields USD 49.41875 billion of exports an
 | November 2026 | USD 93.28/bbl | [PPAC fiscal-year price table](https://ppac.gov.in/prices/international-prices-of-crude-oil), USD 93.28/bbl | Match |
 
 Checked December 8, 2026. December’s in-progress average is excluded.
+
+## Monthly average exchange rate
+
+All values and differences are ₹ per US dollar. The Federal Reserve monthly release uses New York noon rates. It supplies a timing cross-check. The RBI monthly-average USD column supplies the dashboard. Checked December 8, 2026.
+
+| Month | Dashboard | RBI | Federal Reserve | RBI minus Fed |
+| --- | ---: | ---: | ---: | ---: |
+| January 2012 | 51.3392 | [51.3392](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=17341) | [51.0015](https://www.federalreserve.gov/releases/g5/20120201/) | +0.3377 |
+| June 2018 | 67.7931 | [67.7931](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=19933) | [67.7900](https://www.federalreserve.gov/releases/g5/20180702/) | +0.0031 |
+| August 2018 | 69.5465 | [69.5465](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=19933) | [69.6317](https://www.federalreserve.gov/releases/g5/20180904/) | −0.0852 |

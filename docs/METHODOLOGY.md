@@ -48,3 +48,9 @@ DGCI&S publishes current and previous fiscal-year cumulative exports and imports
 The historical input is PPAC’s unmodified **Crude Oil FOB Price (Indian Basket)** workbook, downloaded December 8, 2026, SHA-256 `116f875046314fe2f7b4a83fa3b9731bc09613463c9e8c35915fb415e2a1aa8d`. Each fiscal-year row has April through March in columns B through M. Map months by position and retain column O’s sour-to-sweet ratio in metadata. Store source precision and display USD per barrel to two decimal places. The published fiscal-year average and template date headers are excluded. [PPAC price reports](https://ppac.gov.in/prices/international-prices-of-crude-oil)
 
 The public FY2026–27 report follows the historical workbook directly. Use complete calendar months and retain the report URL. In March 2026, the mix changed from 78.71% sour and 21.29% sweet to 38.98% sour and 61.02% sweet. The chart marks that month and starts in January 2012. Stored history begins in April 2000.
+
+## Monthly exchange rate
+
+Monthly average of the official reference rate as published by RBI: FEDAI indicative rates to Apr 2012, RBI reference rate May 2012–9 Jul 2018, FBIL reference rate from 10 Jul 2018. Same concept throughout; no adjustment applied.
+
+Use ₹ per US dollar for the quotation. Multiply the monthly USD/barrel oil price by the same month's monthly-average exchange rate to obtain ₹ per barrel. The INR chart ends at the last common month. For the RER, invert the FX quotation before multiplying by India's CPI relative to US CPI. [RBI Handbook, Table 205](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030)

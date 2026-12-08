@@ -66,6 +66,14 @@
     "workbook_accessed": "2026-12-08",
     "workbook_sha256": "116f875046314fe2f7b4a83fa3b9731bc09613463c9e8c35915fb415e2a1aa8d"
   },
+  "inr_per_usd": {
+    "first_obs": "2012-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-06-01",
+    "rows": 174,
+    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
+    "units": "\u20b9 per US dollar"
+  },
   "rbi_repo": {
     "first_obs": "2008-06-12",
     "frequency": "event",

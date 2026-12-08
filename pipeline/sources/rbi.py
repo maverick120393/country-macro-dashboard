@@ -150,3 +150,52 @@ def build_yield(documents):
     if not dates.equals(pd.date_range("2012-01-31", dates.max(), freq="ME")):
         raise ValueError("Missing month in RBI ten-year yield history")
     return candidate
+
+
+FX_NOTE = "Monthly average of the official reference rate as published by RBI: FEDAI indicative rates to Apr 2012, RBI reference rate May 2012–9 Jul 2018, FBIL reference rate from 10 Jul 2018. Same concept throughout; no adjustment applied."
+
+
+def fetch_fx():
+    index = fetch_bytes(HANDBOOK_INDEX).decode("utf-8-sig")
+    latest = re.search(r'href=["\']?PublicationsView\.aspx\?id=(\d+)["\']?>Table \d+ : Exchange Rate of the Indian Rupee[^<]+Monthly Average and end-Month Rates', index, re.I)
+    if not latest:
+        raise ValueError("Missing monthly exchange-rate table in RBI Handbook")
+    vintages = (17341, 18667, 19933, 22006, 24030, int(latest[1]))
+    return {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
+            for i in dict.fromkeys(vintages)}
+
+
+def parse_fx(document):
+    import calendar
+    table = TableRows()
+    table.feed(document)
+    year = None
+    values = {}
+    if not any(row[1:3] == ["SDR", "US Dollar"] for row in table.rows):
+        raise ValueError("Unexpected RBI currency column order")
+    for cells in table.rows:
+        if re.fullmatch(r"\d{4}", cells[0]) and not any(cells[1:]):
+            year = int(cells[0])
+        elif year and len(cells) == 11 and cells[0] in calendar.month_abbr[1:]:
+            month = list(calendar.month_abbr).index(cells[0])
+            day = f"{year}-{month:02d}-01"
+            if day in values:
+                raise ValueError(f"Duplicate RBI FX month {day}")
+            values[day] = float(cells[3])
+    if not values:
+        raise ValueError("Missing monthly USD values in RBI Handbook")
+    return values
+
+
+def build_fx(documents):
+    values = {}
+    for url in sorted(documents, key=lambda u: int(u.split("id=")[1])):
+        for day, value in parse_fx(documents[url]).items():
+            if day >= "2012-01-01":
+                values[day] = (value, url)
+    dates = pd.DatetimeIndex(sorted(values))
+    if not dates.equals(pd.date_range("2012-01-01", dates.max(), freq="MS")):
+        raise ValueError("Missing month in RBI FX history")
+    rows = [[d, "inr_per_usd", v, "₹ per US dollar", "monthly", "Reserve Bank of India", url, FX_NOTE]
+            for d, (v, url) in sorted(values.items())]
+    return prepare(pd.DataFrame(rows, columns=COLUMNS))

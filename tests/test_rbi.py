@@ -64,3 +64,18 @@ def test_month_end_alignment():
     assert list(treasury.index) == [pd.Timestamp("2026-01-31")]
     assert treasury.iloc[0].observed_on == pd.Timestamp("2026-01-30")
     assert treasury.iloc[0].value == 4.1
+
+
+def test_fx_fixture_selects_usd_average_and_inverts_for_oil_units():
+    import pandas as pd
+    from pipeline.sources.rbi import parse_fx
+    from pipeline.transforms import inr_oil_price
+    fixture = (Path(__file__).parent / "fixtures/rbi_fx.html").read_text()
+    assert parse_fx(fixture) == {"2012-01-01": 51.3392}
+    with pytest.raises(ValueError, match="currency column"):
+        parse_fx(fixture.replace("US Dollar", "Euro"))
+    fx = pd.DataFrame({"date": ["2012-01-01"], "value": [51.3392]})
+    oil = pd.DataFrame({"date": ["2012-01-01", "2012-02-01"], "value": [110.47, 117.67]})
+    converted = inr_oil_price(oil, fx)
+    assert list(converted.index) == ["2012-01-01"]
+    assert converted.iloc[0] == pytest.approx(110.47 * 51.3392)

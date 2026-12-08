@@ -120,10 +120,16 @@ def refresh_oil():
     return _refresh_archived("oil", fetch_oil, build_oil)
 
 
+def refresh_fx():
+    from pipeline.sources.rbi import build_fx, fetch_fx
+    payload = fetch_fx()
+    return publish_dataset("fx", payload, build_fx(payload))
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx}[source]()

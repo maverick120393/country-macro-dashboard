@@ -20,3 +20,10 @@ def monthly_treasury(daily, as_of):
     data["month_end"] = data.observed_on + pd.offsets.MonthEnd(0)
     return (data.loc[data.month_end <= pd.Timestamp(as_of).normalize()]
             .sort_values("observed_on").drop_duplicates("month_end", keep="last").set_index("month_end"))
+
+
+def inr_oil_price(oil, fx):
+    """USD/barrel times INR/USD for the same observation month."""
+    left = oil.set_index("date").value
+    right = fx.set_index("date").value
+    return left.mul(right).dropna().rename("INR per barrel")

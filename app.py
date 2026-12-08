@@ -8,8 +8,8 @@ import streamlit as st
 from dashboard.charts import CPI_CORE_NOTE, inflation_chart, oil_chart, rates_chart
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC_PAGE
-from pipeline.sources.rbi import HANDBOOK, YIELD_NOTE
-from pipeline.transforms import monthly_policy
+from pipeline.sources.rbi import FX_NOTE, HANDBOOK, YIELD_NOTE
+from pipeline.transforms import inr_oil_price, monthly_policy
 
 st.set_page_config(page_title="India Macro Monitor", layout="wide")
 st.title("India Macro Monitor")
@@ -60,3 +60,14 @@ if oil_path.exists():
         st.caption(f"Monthly average · {pd.Timestamp(recent.date):%B %Y} · "
                    f"USD {recent.value:.2f} per barrel · [PPAC]({PPAC_PAGE})")
         st.caption(MIX_NOTE)
+
+        fx_path = cpi_path.parent / "fx.csv"
+        if fx_path.exists():
+            fx = pd.read_csv(fx_path)
+            converted = inr_oil_price(oil, fx).to_frame()
+            converted.index = pd.to_datetime(converted.index)
+            st.plotly_chart(rates_chart(converted, st.session_state.get("history") or "5Y",
+                                        "₹ per barrel"), width="stretch")
+            st.caption(f"USD per barrel × ₹ per US dollar · Through {converted.index[-1]:%B %Y} · "
+                       f"₹{converted.iloc[-1, 0]:,.2f} per barrel · [RBI FX]({fx.source_url.iloc[-1]})")
+            st.caption(FX_NOTE)
