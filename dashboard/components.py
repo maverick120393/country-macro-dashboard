@@ -152,7 +152,7 @@ def evidence_sections(directory):
         with st.expander(title):
             if filename:
                 report = (docs / filename).read_text().partition("\n")[2]
-                report = re.sub(r"\]\(([^)]+)\)", lambda m: "](" + urljoin(repo + "/blob/main/docs/", m[1]) + ")", report)
+                report = re.sub(r"\]\((\.{1,2}/[^)]+)\)", lambda m: "](" + urljoin(repo + "/blob/main/docs/", m[1]) + ")", report)
                 st.markdown(report)
             else:
                 path = directory / "refresh_log.jsonl"

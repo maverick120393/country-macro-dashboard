@@ -2,7 +2,6 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
-import gzip
 import json
 from os import environ
 from pathlib import Path
@@ -16,7 +15,7 @@ import pandas as pd
 from playwright.sync_api import TimeoutError as BrowserTimeout
 
 from dashboard.readings import snapshot
-from pipeline.refresh import DATA, publish_dataset, refresh_derived
+from pipeline.refresh import DATA, read_raw, publish_dataset, refresh_derived
 from pipeline.sources import bls, commerce, imf, mospi, ppac, rbi, ustreasury
 from pipeline.validate import audit_release
 
@@ -37,11 +36,6 @@ DEPENDENCIES = {
 
 def utc():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def read_raw(directory, name):
-    with gzip.open(directory / "raw" / f"{name}.json.gz", "rt", encoding="utf-8") as raw:
-        return json.load(raw)
 
 
 def fetch(name, directory):
@@ -121,6 +115,8 @@ def refresh_release(directory=DATA, acquire=fetch, run_id=None):
             audited = audit_release(stage, started[:10])
             write_json(stage / "metadata.json", audited)
             (stage / "processed/readings.json").write_text(snapshot(stage / "processed"))
+            from verify.verify_sources import checked_rows
+            checked_rows(stage)
             record.update(status="partial" if failed else "success", finished_at_utc=utc())
             append_log(stage / "refresh_log.jsonl", record)
             # The Actions checkout is isolated. The remote publication boundary is the Git commit.

@@ -26,6 +26,7 @@ jobs:
       - id: ingest
         run: python -u -m pipeline.daily
       - run: python -m pytest -q && python -m pipeline.validate
+      - run: python -m verify.verify_sources --write
       - name: Commit verified release or failed-run log
         if: success() || (failure() && steps.ingest.outcome == 'failure')
         env:
@@ -34,7 +35,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "$INGEST" = success ]; then
-            git add data
+            git add data docs/verification.md
           else
             git add data/refresh_log.jsonl
           fi

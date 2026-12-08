@@ -53,6 +53,14 @@ def prepare(frame: pd.DataFrame) -> Candidate:
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
+def read_raw(directory, name):
+    import json
+    import gzip
+
+    with gzip.open(directory / "raw" / f"{name}.json.gz", "rt", encoding="utf-8") as raw:
+        return json.load(raw)
+
+
 def publish_dataset(name, payload, candidate, root=DATA):
     """Stage a validated dataset and retain each publisher response for replay."""
     import gzip
