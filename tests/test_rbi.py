@@ -26,3 +26,41 @@ def test_archived_resolutions_and_handbook():
 def test_resolution_rejects_unrelated_html():
     with pytest.raises(ValueError):
         resolution_rate("<p>Archive unavailable.</p>")
+
+
+def test_handbook_yield_ten_year_row_and_partial_fiscal_year():
+    from pipeline.sources.rbi import parse_yield
+
+    fixture = (Path(__file__).parent / "fixtures/rbi_yield.html").read_text()
+    assert parse_yield(fixture) == {
+        "2026-04-30": 7.0796, "2026-05-31": 7.0267, "2026-06-30": 6.7362,
+    }
+    with pytest.raises(ValueError):
+        parse_yield("<table></table>")
+
+
+def test_yields_replay_with_january_in_previous_fiscal_year():
+    from pipeline.sources.rbi import build_yield
+
+    file = Path(__file__).resolve().parents[1] / "data/raw/india_10y.json.gz"
+    frame = build_yield(json.loads(gzip.decompress(file.read_bytes()))).observations
+    assert frame.set_index("date").at["2012-01-31", "value"] == 8.2878
+
+
+def test_month_end_alignment():
+    import pandas as pd
+    from pipeline.transforms import monthly_policy, monthly_treasury
+
+    dated = lambda rows: pd.DataFrame(rows, columns=["date", "value"])
+    repo = dated([("2025-12-30", 5.), ("2026-02-02", 6.)])
+    cpi = dated([("2026-01-01", 2.74)]).assign(series="cpi_headline_yoy")
+    policy = monthly_policy(repo, cpi, "2026-03-05")
+    assert list(policy.repo) == [5., 6.]
+    assert policy.real_policy.iloc[0] == pytest.approx(2.26)
+    assert pd.isna(policy.real_policy.iloc[1])
+    rates = dated([("2026-01-29", 4.), ("2026-01-30", 4.1),
+                   ("2026-01-31", None), ("2026-03-02", 4.2)])
+    treasury = monthly_treasury(rates, "2026-03-05")
+    assert list(treasury.index) == [pd.Timestamp("2026-01-31")]
+    assert treasury.iloc[0].observed_on == pd.Timestamp("2026-01-30")
+    assert treasury.iloc[0].value == 4.1

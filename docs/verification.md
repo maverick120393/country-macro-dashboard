@@ -31,3 +31,12 @@ Comparison of all ten 2024-basket YoY observations in the December 8, 2026 snaps
 | 2026-08 | 4.1492 | 4.16 | -0.0108 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24542) |
 | 2026-09 | 4.3312 | 4.33 | +0.0012 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24613) |
 | 2026-10 | 4.5086 | 4.51 | -0.0014 | [RBI](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24613) |
+
+## Month-end government yields
+
+| Series | Date | Extracted | Publisher | Match | Checked UTC |
+| --- | --- | ---: | ---: | --- | --- |
+| India 10-year | 2012-01-31 | 8.2878% | [8.2878%](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=15977) | Yes | 2026-12-08 |
+| India 10-year | 2026-06-30 | 6.7362% | [6.7362%](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003) | Yes | 2026-12-08 |
+
+For June 30, 2026, the nominal US 10-year column reads 4.44%. The corresponding spread equals 2.2962 percentage points. This is a source-side control for the Treasury adapter. [US Treasury, June 2026](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=202606&type=daily_treasury_yield_curve)

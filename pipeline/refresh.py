@@ -92,10 +92,17 @@ def refresh_repo():
     return publish_dataset("repo", payload, build_repo(payload))
 
 
+def refresh_yield():
+    from pipeline.sources.rbi import build_yield, fetch_yield
+
+    payload = fetch_yield()
+    return publish_dataset("india_10y", payload, build_yield(payload))
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield}[source]()

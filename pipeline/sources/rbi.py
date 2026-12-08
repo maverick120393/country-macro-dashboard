@@ -98,3 +98,55 @@ def build_repo(documents):
              "Announced policy repo rate effective on the decision date."]
             for day, (rate, url) in sorted(events.items())]
     return prepare(pd.DataFrame(rows, columns=COLUMNS))
+
+HANDBOOK_INDEX = "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Handbook%20of%20Statistics%20on%20Indian%20Economy"
+VINTAGES = (15977, 17320, 19170, 19912, 21986, 24003)
+PUBLICATIONS = "https://www.rbi.org.in/scripts/PublicationsView.aspx?id="
+YIELD_NOTE = "Month-end yield of SGL transactions in government securities with ~10 years residual maturity (RBI). May differ by a few basis points from the single benchmark bond quoted in the press."
+
+
+def fetch_yield():
+    index = fetch_bytes(HANDBOOK_INDEX).decode("utf-8-sig")
+    latest = re.search(r'href=["\']?PublicationsView\.aspx\?id=(\d+)["\']?>\s*Table\s+\d+\s*:\s*Month.end Yield of SGL Transactions in Government Dated Securities', index, re.I)
+    if not latest:
+        raise ValueError("Current RBI Handbook SGL table is missing")
+    return {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
+            for i in dict.fromkeys((*VINTAGES, int(latest[1])))}
+
+
+def parse_yield(document):
+    table = TableRows()
+    table.feed(document)
+    fy = None
+    values = {}
+    for row in table.rows:
+        if re.fullmatch(r"\d{4}-\d{2}", row[0]):
+            fy = int(row[0][:4])
+        elif fy is not None and row[0] == "10" and len(row) == 13:
+            for offset, cell in enumerate(row[1:]):
+                if cell in ("-", "–", "—", ""):
+                    continue
+                period = pd.Period(year=fy, month=4, freq="M") + offset
+                date = period.end_time.date().isoformat()
+                if date in values and values[date] != float(cell):
+                    raise ValueError(f"Conflicting 10-year yields in RBI release for {date}")
+                values[date] = float(cell)
+    if not values:
+        raise ValueError("No RBI ten-year SGL observations")
+    return values
+
+
+def build_yield(documents):
+    by_month = {}
+    # Newer published Handbook editions supersede overlapping older estimates.
+    for url in sorted(documents, key=lambda u: int(u.split("id=")[1])):
+        for date, value in parse_yield(documents[url]).items():
+            if date >= "2012-01-01":
+                by_month[date] = (value, url)
+    rows = [[day, "india_10y", value, "% per annum", "monthly", "Reserve Bank of India", url,
+             YIELD_NOTE] for day, (value, url) in sorted(by_month.items())]
+    candidate = prepare(pd.DataFrame(rows, columns=COLUMNS))
+    dates = pd.DatetimeIndex(candidate.observations.date)
+    if not dates.equals(pd.date_range("2012-01-31", dates.max(), freq="ME")):
+        raise ValueError("Missing month in RBI ten-year yield history")
+    return candidate

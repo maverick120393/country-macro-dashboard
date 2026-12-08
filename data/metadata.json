@@ -15,6 +15,14 @@
     "source_url": "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&state_code=1&sector_code=3&division_code=0&limit=100&page=1",
     "units": "% YoY"
   },
+  "india_10y": {
+    "first_obs": "2012-01-31",
+    "frequency": "monthly",
+    "latest_obs": "2026-06-30",
+    "rows": 174,
+    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
+    "units": "% per annum"
+  },
   "rbi_repo": {
     "first_obs": "2008-06-12",
     "frequency": "event",

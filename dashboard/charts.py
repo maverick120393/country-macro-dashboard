@@ -35,3 +35,21 @@ def inflation_chart(observations, window):
     chart.update_layout(hovermode="x unified", xaxis_range=[start, end], yaxis_title="% year over year",
                         legend=dict(orientation="h", y=-0.18), margin=dict(l=5, r=10, t=18, b=10))
     return chart
+
+
+def rates_chart(frame, window, units):
+    end = frame.index.max()
+    if window != "Max":
+        frame = frame.loc[end - pd.DateOffset(years={"5Y": 5, "10Y": 10}[window]):]
+    chart = go.Figure()
+    for (label, values), color in zip(frame.items(), ("#17867D", "#C97941", "#637FB7")):
+        chart.add_scatter(x=values.index, y=values, name=label, mode="lines",
+                          connectgaps=False, line=dict(color=color, width=2.4))
+        observed = values.dropna()
+        if not observed.empty:
+            chart.add_scatter(x=[observed.index[-1]], y=[observed.iloc[-1]], mode="markers",
+                              marker=dict(color=color, size=7), showlegend=False, hoverinfo="skip")
+    chart.add_hline(y=0, line_width=1, line_color="#888888")
+    chart.update_layout(hovermode="x unified", yaxis_title=units,
+                        legend=dict(orientation="h", y=-0.18), margin=dict(l=5, r=10, t=18, b=10))
+    return chart

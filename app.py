@@ -5,8 +5,10 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import CPI_CORE_NOTE, inflation_chart
+from dashboard.charts import CPI_CORE_NOTE, inflation_chart, rates_chart
 from pipeline.sources.mospi import PORTAL
+from pipeline.sources.rbi import HANDBOOK, YIELD_NOTE
+from pipeline.transforms import monthly_policy
 
 st.set_page_config(page_title="India Macro Monitor", layout="wide")
 st.title("India Macro Monitor")
@@ -26,3 +28,22 @@ if cpi_path.exists():
                    f"year-over-year change · [MoSPI / NSO]({PORTAL})")
 else:
     st.info("The first verified data release is pending.")
+
+if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name in ("india_10y", "repo")):
+    st.header("Is monetary policy credible?")
+    repo = pd.read_csv(cpi_path.parent / "repo.csv")
+    yields = pd.read_csv(cpi_path.parent / "india_10y.csv", parse_dates=["date"])
+    # Limit carry-forward to the final month covered by this committed release.
+    policy = monthly_policy(repo, cpi, max(repo.date.max(), cpi.date.max()))
+    policy.columns = ["Repo rate", "Real policy rate"]
+    policy["India 10-year"] = yields.set_index("date").value
+    with st.container(border=True):
+        st.subheader("Policy rates and the government bond yield")
+        st.caption("India · month-end · percent per annum")
+        st.plotly_chart(rates_chart(policy, window or "5Y", "%"), width="stretch")
+        st.caption(YIELD_NOTE)
+        st.caption(f"Ten-year yield through {yields.date.max():%B %Y}. "
+                   f"Real policy rate through {policy['Real policy rate'].last_valid_index():%B %Y}, "
+                   f"calculated as the month-end repo rate less that month’s headline CPI inflation. "
+                   f"[RBI repo history]({HANDBOOK}) · [RBI yields]({yields.source_url.iloc[-1]}) · "
+                   f"[MoSPI CPI]({PORTAL})")

@@ -32,3 +32,9 @@ Headline YoY starts in January 2012. Use the published current-series inflation 
 ## Monetary policy
 
 The RBI Handbook lists changes to multiple policy instruments. Take the repo column on its effective date and skip dashes, which denote changes to other instruments. Supplement the handbook with dated decisions from the current MPC archive and preserve earlier resolutions when the fiscal-year page rolls over. A decision to hold the rate is an observation. A rate remains in effect until the next decision. [RBI Handbook, Table 40](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23865) · [RBI policy archive](https://www.rbi.org.in/scripts/annualpolicy.aspx)
+
+Use the repo rate in force at calendar month-end. Subtract the same month's headline CPI YoY to obtain the real policy rate in percentage points. Leave the real rate missing when inflation is unavailable.
+
+## India and US ten-year yields
+
+Use the RBI Handbook's month-end SGL yield for the 10-year residual-maturity row. April is the first column in each Indian fiscal year. Newer Handbook editions supersede overlapping cells. Preserve RBI's reported month-end value on holidays. For the US leg, take the last available nominal Treasury daily par yield in that calendar month and retain its trading date. Join on calendar month-end, omit incomplete months, and leave gaps when either country has no observation. Spread in percentage points equals India minus US. Divide each percentage yield by 100 before computing the gross yield ratio. [RBI Handbook](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003) · [US Treasury](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve)
