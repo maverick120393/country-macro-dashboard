@@ -65,6 +65,59 @@ if cpi_path.exists() and all((cpi_path.parent / f"{name}.csv").exists() for name
                    f"[RBI repo history]({HANDBOOK}) · [RBI yields]({yields.source_url.iloc[-1]}) · "
                    f"[MoSPI CPI]({PORTAL})")
 
+derived_path = cpi_path.parent / "derived.csv"
+if derived_path.exists():
+    derived = pd.read_csv(derived_path, parse_dates=["date"])
+    st.header("Can India pay its way with the rest of the world?")
+    rer = derived.loc[derived.series == "rer"].set_index("date")
+    with st.container(border=True):
+        st.subheader("The rupee in real terms")
+        figure = rates_chart(rer.value.asfreq("MS").to_frame("Real exchange rate"),
+                             st.session_state.get("history") or "5Y", "Sample mean = 100")
+        figure.add_hline(y=100, line_dash="dash")
+        st.plotly_chart(figure, width="stretch")
+        st.caption(f"Monthly · Through {rer.index[-1]:%B %Y} · Above 100 means the rupee is expensive "
+                   "relative to its sample history. Below 100 means it is cheap relative to that history.")
+        st.caption(FX_NOTE)
+        st.caption(f"Reciprocal of ₹ per US dollar × India CPI / US CPI, rebased to mean 100. "
+                   f"[RBI]({rer.source_url.iloc[-1]}) · [MoSPI]({PORTAL}) · "
+                   "[BLS](https://data.bls.gov/timeseries/CUUR0000SA0)")
+    trade_path = cpi_path.parent / "trade.csv"
+    if trade_path.exists():
+        trade = pd.read_csv(trade_path, parse_dates=["date"])
+        averaged = trade.loc[trade.series.str.endswith("_12m")].pivot(index="date", columns="series", values="value")
+        with st.container(border=True):
+            st.subheader("Goods trade balance")
+            st.plotly_chart(rates_chart(averaged.rename(columns={"trade_export_12m": "Exports",
+                "trade_import_12m": "Imports", "trade_balance_12m": "Balance"}),
+                st.session_state.get("history") or "5Y", "USD billion"), width="stretch")
+            st.caption(f"Monthly · 12-month moving average · Through {averaged.index[-1]:%B %Y} · "
+                       "[DGCI&S exports](https://tradestat.commerce.gov.in/ftpa/export_commodity_group_new) · "
+                       "[DGCI&S imports](https://tradestat.commerce.gov.in/ftpa/import_commodity_group_new)")
+
+weo_path = cpi_path.parent / "weo.csv"
+if weo_path.exists():
+    fiscal = pd.read_csv(weo_path, parse_dates=["date"])
+    st.header("Is the government solvent?")
+    for key, label in (("govt_debt", "General government gross debt"), ("fiscal_balance", "Fiscal balance")):
+        values = fiscal.loc[fiscal.series == key].set_index("date")
+        with st.container(border=True):
+            st.subheader(label)
+            actuals = values.loc[values.status.eq("actual")]
+            estimates = values.loc[values.status.ne("actual")]
+            visible_window = st.session_state.get("history") or "5Y"
+            start = actuals.index[-1] - pd.DateOffset(years={"5Y": 5, "10Y": 10}.get(visible_window, 100))
+            plotted = pd.concat([actuals.value.rename("Actual"), pd.concat([actuals.value.tail(1),
+                                 estimates.value]).rename("Estimate / projection")], axis=1).loc[start:]
+            figure = rates_chart(plotted, "Max", "% of GDP")
+            figure.add_vline(x=estimates.index[0], line_dash="dash")
+            figure.update_xaxes(tickmode="array", tickvals=plotted.index[::max(1, len(plotted)//7)],
+                                ticktext=values.fiscal_year.loc[plotted.index[::max(1, len(plotted)//7)]])
+            st.plotly_chart(figure, width="stretch")
+            st.caption(f"Annual · Latest actual {actuals.fiscal_year.iloc[-1]} · "
+                       f"Estimates and projections through {estimates.fiscal_year.iloc[-1]} · "
+                       "[IMF World Economic Outlook](https://data.imf.org/en/datasets/IMF.RES:WEO)")
+
 treasury_path = cpi_path.parent / "treasury.csv"
 india_path = cpi_path.parent / "india_10y.csv"
 if treasury_path.exists() and india_path.exists():

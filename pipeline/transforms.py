@@ -34,3 +34,22 @@ def yield_comparison(india, us):
                         us.set_index("date").value.rename("us")], axis=1, join="inner")
     return pd.DataFrame({"spread": yields.india - yields.us,
                          "ratio": (1 + yields.india / 100) / (1 + yields.us / 100)})
+
+
+def linked_india_cpi(inputs, factor):
+    general = inputs.loc[inputs.component.eq("general")].sort_values("back", ascending=False)
+    wide = general.drop_duplicates(["date", "basket"], keep="last").pivot(
+        index="date", columns="basket", values="index")
+    # Use actual new-basket levels from their first overlap month onward.
+    first_new = wide["2024"].first_valid_index()
+    old = wide.loc[wide.index < first_new, "2012"] * factor
+    return pd.concat([old, wide.loc[first_new:, "2024"]]).rename("india_cpi")
+
+
+def real_exchange_index(india_cpi, us_cpi, fx):
+    matched = pd.concat([india_cpi.rename("india"), us_cpi.rename("us"), fx.rename("fx")],
+                        axis=1, join="inner").dropna()
+    if matched.empty or (matched <= 0).any().any():
+        raise ValueError("RER requires overlapping, strictly positive prices and FX")
+    raw = (1 / matched.fx) * matched.india / matched.us
+    return 100 * raw / raw.mean()

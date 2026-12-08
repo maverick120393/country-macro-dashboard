@@ -150,10 +150,61 @@ def refresh_gdp():
     return publish_dataset("gdp", payload, build_gdp(payload))
 
 
+def refresh_derived():
+    import gzip
+    import json
+    from hashlib import sha256
+    from pathlib import Path
+    from pipeline.sources.mospi import parse_cpi, PORTAL
+    from pipeline.sources.ppac import PAGE
+    from pipeline.sources.bls import API as BLS
+    from pipeline.transforms import inr_oil_price, linked_india_cpi, monthly_policy, real_exchange_index, yield_comparison
+    from pipeline.validate import COLUMNS
+
+    root = Path(__file__).resolve().parents[1] / "data"
+    files = {name: root / "processed" / f"{name}.csv" for name in
+             ("india_10y", "treasury", "fx", "us_cpi", "oil", "repo", "cpi")}
+    inputs = {name: pd.read_csv(path) for name, path in files.items()}
+    raw_cpi = root / "raw/cpi.json.gz"
+    link = root / "reference/cpi_link.csv"
+    factor = pd.read_csv(link).value.item()
+    india = linked_india_cpi(parse_cpi(json.loads(gzip.decompress(raw_cpi.read_bytes()))), factor)
+    def indexed(name):
+        frame = inputs[name]
+        return frame.set_index(pd.to_datetime(frame.date)).value
+    fx = inputs["fx"]
+    rer = real_exchange_index(india, indexed("us_cpi"), indexed("fx"))
+    prices = inr_oil_price(inputs["oil"], fx)
+    yields = yield_comparison(inputs["india_10y"], inputs["treasury"])
+    repo, cpi = inputs["repo"], inputs["cpi"]
+    policy = monthly_policy(repo, cpi, max(repo.date.max(), cpi.date.max()))
+    rows = []
+    def add(series, values, unit, source, url, note):
+        for d, v in values.dropna().items():
+            rows.append([pd.Timestamp(d).date().isoformat(), series, v, unit, "monthly", source, url, note])
+    add("india_cpi_linked", india.loc["2012":], "2024=100", "MoSPI / NSO", PORTAL,
+        "Old general index multiplied by the official Combined linking factor, then actual new-basket levels.")
+    add("rer", rer, "sample mean=100", "MoSPI, BLS and RBI", fx.source_url.iloc[-1],
+        f"Invert ₹ per US dollar, multiply by linked India CPI / US CPI, rebase common sample mean to 100. {PORTAL} · {BLS}")
+    add("oil_inr", prices, "₹/barrel", "PPAC and RBI", PAGE,
+        f"Monthly USD/barrel × monthly-average ₹ per US dollar. {fx.source_url.iloc[-1]}")
+    for name, unit, note in (("spread", "percentage points", "India minus US"),
+                             ("ratio", "ratio", "(1 + India/100) / (1 + US/100)")):
+        add("yield_" + name, yields[name], unit, "RBI and US Treasury", inputs["india_10y"].source_url.iloc[-1],
+            f"{note}, using month-end nominal yields. {inputs['treasury'].source_url.iloc[-1]}")
+    add("repo_month_end", policy.repo, "% per annum", "Reserve Bank of India", repo.source_url.iloc[-1],
+        "Repo rate in effect at the end of each completed month.")
+    add("real_policy", policy.real_policy, "percentage points", "RBI and MoSPI", repo.source_url.iloc[-1],
+        f"Month-end repo less the same month's headline CPI YoY. {PORTAL}")
+    manifest = {str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
+                for path in [*files.values(), raw_cpi, link]}
+    return publish_dataset("derived", manifest, prepare(pd.DataFrame(rows, columns=COLUMNS)))
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi", "treasury", "weo", "gdp"])
+    parser.add_argument("source", choices=["cpi", "repo", "india_10y", "trade", "oil", "fx", "us_cpi", "treasury", "weo", "gdp", "derived"])
     source = parser.parse_args().source
-    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi, "treasury": refresh_treasury, "weo": refresh_weo, "gdp": refresh_gdp}[source]()
+    {"cpi": refresh_cpi, "repo": refresh_repo, "india_10y": refresh_yield, "trade": refresh_trade, "oil": refresh_oil, "fx": refresh_fx, "us_cpi": refresh_us_cpi, "treasury": refresh_treasury, "weo": refresh_weo, "gdp": refresh_gdp, "derived": refresh_derived}[source]()

@@ -58,3 +58,7 @@ Use ₹ per US dollar for the quotation. Multiply the monthly USD/barrel oil pri
 ## Government debt and fiscal balance
 
 India's WEO year denotes the fiscal year beginning in April of that calendar year. Compare the WEO SDMX observations with the matching IMF workbook and read each series' latest actual fiscal year from its own metadata. The October 2026 vintage gives FY2024–25 for both series. Later values include staff estimates and projections. State government outturns can arrive later than central government data. A changed API vintage that fails to reconcile with the available workbook fails validation. [IMF WEO](https://data.imf.org/en/datasets/IMF.RES:WEO)
+
+## Bilateral real exchange rate
+
+For the India CPI level, multiply earlier 2012-base Combined general indices by MoSPI's published 0.5267 linking factor. Use observed 2024-base levels from January 2025, the first overlap month. This operation links the headline price level used in the RER only. Core YoY uses the separate basket rule above. For the US use BLS all-items unadjusted CPI-U, US city average (1982–84=100). Intersect these monthly dates with RBI monthly-average FX. Compute (1 / ₹ per US dollar) × India CPI / US CPI, then multiply by 100 and divide by the mean over the full matched dashboard sample beginning January 2012. Chart filters preserve that normalization. [MoSPI linking FAQ, question 38](https://mospi.gov.in/uploads/documents/documents/1770891066052-Annexure_V.pdf#page=5) · [BLS series](https://data.bls.gov/timeseries/CUUR0000SA0)

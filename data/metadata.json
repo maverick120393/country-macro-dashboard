@@ -52,6 +52,14 @@
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
     "units": "% per annum"
   },
+  "india_cpi_linked": {
+    "first_obs": "2012-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-01",
+    "rows": 178,
+    "source_url": "https://esankhyiki.mospi.gov.in/macroindicators?product=cpi&tab=api",
+    "units": "2024=100"
+  },
   "indian_basket_usd": {
     "current_composition_notes": {
       "2026-27": [
@@ -103,6 +111,14 @@
     "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
     "units": "\u20b9 per US dollar"
   },
+  "oil_inr": {
+    "first_obs": "2012-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-06-01",
+    "rows": 174,
+    "source_url": "https://ppac.gov.in/prices/international-prices-of-crude-oil",
+    "units": "\u20b9/barrel"
+  },
   "rbi_repo": {
     "first_obs": "2008-06-12",
     "frequency": "event",
@@ -110,6 +126,30 @@
     "rows": 61,
     "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
     "units": "% per annum"
+  },
+  "real_policy": {
+    "first_obs": "2012-01-31",
+    "frequency": "monthly",
+    "latest_obs": "2026-10-31",
+    "rows": 178,
+    "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
+    "units": "percentage points"
+  },
+  "repo_month_end": {
+    "first_obs": "2012-01-31",
+    "frequency": "monthly",
+    "latest_obs": "2026-11-30",
+    "rows": 179,
+    "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
+    "units": "% per annum"
+  },
+  "rer": {
+    "first_obs": "2012-01-01",
+    "frequency": "monthly",
+    "latest_obs": "2026-06-01",
+    "rows": 173,
+    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24030",
+    "units": "sample mean=100"
   },
   "trade_balance": {
     "first_obs": "2010-02-01",
@@ -174,5 +214,21 @@
     "rows": 177,
     "source_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026",
     "units": "1982\u201384=100"
+  },
+  "yield_ratio": {
+    "first_obs": "2012-01-31",
+    "frequency": "monthly",
+    "latest_obs": "2026-06-30",
+    "rows": 174,
+    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
+    "units": "ratio"
+  },
+  "yield_spread": {
+    "first_obs": "2012-01-31",
+    "frequency": "monthly",
+    "latest_obs": "2026-06-30",
+    "rows": 174,
+    "source_url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=24003",
+    "units": "percentage points"
   }
 }
