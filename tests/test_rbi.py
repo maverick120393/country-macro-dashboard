@@ -106,3 +106,21 @@ def test_incompatible_rbi_source_cannot_replace_history():
     with pytest.raises(ValueError, match="Incompatible"):
         extend_history(history, recent, "archive", months[0])
     assert all(v == (90., "handbook") for v in history.values())
+
+
+def test_dbie_timeout_reopens_report_with_three_backoffs(monkeypatch):
+    from playwright.sync_api import TimeoutError
+    from pipeline.sources import rbi
+
+    attempts = []
+    waits = []
+    def fetch():
+        attempts.append(1)
+        if len(attempts) < 4:
+            raise TimeoutError("Report timed out")
+        return [["published cells"]]
+    monkeypatch.setattr(rbi, "_read_dbie_report", fetch)
+    monkeypatch.setattr(rbi, "sleep", waits.append)
+    timeouts = []
+    assert rbi.fetch_dbie_yield(timeouts) == [["published cells"]]
+    assert len(attempts) == 4 and waits == [5, 10, 20] and timeouts == [1, 2, 3]

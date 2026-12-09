@@ -2,6 +2,9 @@
 
 from base64 import b64encode
 from html import escape
+from dataclasses import dataclass
+
+from pipeline.validate import is_overdue
 import json
 
 import pandas as pd
@@ -12,43 +15,66 @@ def number(value, precision=2, signed=False):
     return format(value, f"{'+' if signed else ''},.{precision}f").replace("-", "−")
 
 
-def release_status(metadata, log_path):
+@dataclass(frozen=True)
+class SeriesState:
+    stale: bool
+    retry_pending: bool
+
+    @property
+    def label(self):
+        flags = []
+        if self.stale:
+            flags.append("Stale")
+        if self.retry_pending:
+            flags.append("Retry pending")
+        return " · ".join(flags) or "Current"
+
+    @property
+    def style(self):
+        return "warn" if self.stale else "pending" if self.retry_pending else "current"
+
+
+def release_status(metadata, log_path, as_of=None):
     runs = [json.loads(line) for line in log_path.read_text().splitlines() if line.strip()] if log_path.exists() else []
-    published = [v["published_at_utc"] for v in metadata.values() if v.get("published_at_utc")]
-    successful = [run["finished_at_utc"] for run in runs if run["status"] == "success"]
-    stamp = pd.Timestamp(max(successful or published))
+    accepted = [pd.Timestamp(r["finished_at_utc"]) for r in runs if r["status"] in {"success", "partial"}]
+    published = [pd.Timestamp(v["published_at_utc"]) for v in metadata.values() if v.get("published_at_utc")]
+    stamp = max(accepted or published, default=None)
     run = runs[-1] if runs else {}
+    today = as_of or pd.Timestamp.now(tz="UTC")
     states = {}
-    for series, info in metadata.items():
-        result = run.get("series", {}).get(series, {}).get("status", "validated")
-        if info.get("validation", {}).get("stale"):
-            result = "stale"
-        states[series] = result
-    label = run.get("status", "Release validated")
-    if not run and "stale" in states.values():
-        label = "Stale series"
-    return stamp, label, states
+    for key, info in metadata.items():
+        item = run.get("series", {}).get(key, {})
+        overdue = is_overdue(info["frequency"], info["validation"]["freshness_anchor"], today)
+        pending = bool(item.get("retry_pending", item.get("error")) or info.get("retained_error"))
+        states[key] = SeriesState(overdue, pending)
+    return stamp, run, states
 
 
 def masthead(metadata, directory):
-    stamp, label, states = release_status(metadata, directory / "refresh_log.jsonl")
-    india, central = stamp.tz_convert("Asia/Kolkata"), stamp.tz_convert("America/Chicago")
-    central_fmt = "%H:%M CT" if india.date() == central.date() else "%-d %b %Y, %H:%M CT"
-    rows = "".join(f'<li><span>{escape(key.replace("_"," "))}</span><b>{escape(state)}</b></li>'
+    stamp, run, states = release_status(metadata, directory / "refresh_log.jsonl")
+    time_label = "Awaiting publication"
+    if stamp is not None:
+        india, central = stamp.tz_convert("Asia/Kolkata"), stamp.tz_convert("America/Chicago")
+        central_fmt = "%H:%M CT" if india.date() == central.date() else "%-d %b %Y, %H:%M CT"
+        time_label = f"{india:%-d %b %Y, %H:%M IST} · {central.strftime(central_fmt)}"
+    status = run.get("status", "unlogged")
+    current = sum(state.style == "current" for state in states.values())
+    word = {"failed": "Failed", "unlogged": "Awaiting run"}.get(status, "Updated")
+    label = f"{word} · {current}/{len(states)} current"
+    rows = "".join(f'<li><span>{escape(key.replace("_"," "))}</span><b class="{state.style}">{state.label}</b></li>'
                    for key, state in states.items())
-    vintages = "".join(f'<li><span>{escape(k.replace("_", " "))}</span><b>{escape(v.get("latest_actual_fy", v["latest_obs"]))}</b></li>'
-                       for k, v in metadata.items())
+    vintages = "".join(f'<li><span>{escape(k.replace("_", " "))}</span><span><b>{escape(v.get("latest_actual_fy", v["latest_obs"]))}</b>'
+                       f'<small class="{states[k].style}">{states[k].label}</small></span></li>' for k, v in metadata.items())
     with st.container(key="masthead"):
         st.html('<div class="mast-rule"><span>International Finance</span>'
                 '<span class="course">Kellogg · FINC-470</span></div>')
         st.title("India Macro Monitor")
         st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions'
-                f' · primary sources · refreshed daily</p><div class="dates"><div>'
-                f'<small>Last successful refresh</small><b>{india:%-d %b %Y, %H:%M IST} · '
-                f'{central.strftime(central_fmt)}</b></div>'
+                f'· primary sources · refreshed daily</p><div class="dates"><div>'
+                f'<small>Last successful refresh</small><b>{time_label}</b></div>'
                 f'<details class="vintage"><summary>Data vintage</summary><div class="status-panel"><b>Latest observation · fiscal series show latest actual</b><ul>{vintages}</ul></div></details>'
                 f'<div class="run-status" tabindex="0" aria-label="Per-series release status">'
-                f'<span class="pill">{escape(label.capitalize())}</span>'
+                f'<span class="pill {status}" data-run="{escape(run.get("run_id", ""))}">{escape(label)}</span>'
                 f'<div class="status-panel"><b>Series status</b><ul>{rows}</ul></div></div></div></div>')
     return states
 
@@ -109,11 +135,11 @@ def indicator_strip(data, states):
             value = number(latest.value - 100, 1, signed=True)
             detail = f'<span class="kpi-detail">vs {rows.date.iloc[0]:%Y}–{day:%y} avg · {latest.value:.1f} index</span>'
         state = states[key]
-        warning = " warn" if state.lower() not in {"ok", "success", "validated", "unchanged", "updated"} else ""
+        note = f'<span class="tile-state {state.style}">{state.label}</span>' if state.style != "current" else ""
         tiles.append(f'<a class="kpi" href="#{anchor}"><span class="kpi-name">{label}'
-                     f'<i class="status-dot{warning}" title="{escape(state)}" aria-label="{escape(state)}"></i></span>'
+                     f'<i class="status-dot {state.style}" title="{state.label}" aria-label="{state.label}"></i></span>'
                      f'<span class="kpi-mid"><span class="kpi-value">{value}<span class="kpi-unit"> {unit}</span>'
-                     f'</span>{sparkline(rows)}</span>{detail}<span class="kpi-foot"><span>{delta}</span>'
+                     f'</span>{sparkline(rows)}</span>{detail}{note}<span class="kpi-foot"><span>{delta}</span>'
                      f'<span>{escape(period)}</span></span></a>')
     st.html('<div class="kpi-grid">' + ''.join(tiles) + '</div>')
     nav = (("health", "Economy healthy?"), ("policy", "Policy credible?"), ("external", "Paying its way?"),
@@ -127,12 +153,18 @@ def card_title(title, value, context):
     st.html(f'<div class="chart-val">{escape(value)}</div><div class="chart-label">{escape(context)}</div>')
 
 
-def card_footer(key, units, frequency, sources, latest, transform, notes, data, reading):
+def card_footer(key, units, frequency, sources, latest, transform, notes, data, reading, *, states):
     links = " / ".join(f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(name)}</a>'
                        for name, url in sources)
     fields = [escape(units), escape(frequency), links, escape(latest), escape(transform)]
     st.html(f'<p class="card-reading">{escape(reading["output"])}</p>')
     st.html('<div class="card-meta" tabindex="0" aria-label="Chart metadata">' + ' · '.join(fields) + '</div>')
+    for series in data.series.unique():
+        state = states[series]
+        if state.stale:
+            st.html(f'<small class="card-state warn">Stale · {escape(series.replace("_", " "))} exceeds its publication lag.</small>')
+        if state.retry_pending:
+            st.html(f'<small class="card-state pending">Retry pending · {escape(series.replace("_", " "))} · last value retained.</small>')
     with st.expander("How to read this"):
         for note in notes:
             st.markdown(note)
@@ -164,7 +196,10 @@ def evidence_sections(directory):
                     updated = [k for k, v in run["series"].items() if v["changed"]]
                     records.append({"IST": stamp.tz_convert("Asia/Kolkata").strftime("%d %b %Y %H:%M"),
                                     "US Central": stamp.tz_convert("America/Chicago").strftime("%d %b %Y %H:%M"),
-                                    "Status": run["status"], "Series updated": ", ".join(updated) or "None"})
+                                    "Status": run["status"],
+                                    "Retry pending": ", ".join(k for k,v in run["series"].items() if v.get("retry_pending", v.get("error"))) or "None",
+                                    "Stale": ", ".join(k for k,v in run["series"].items() if v.get("stale")) or "None",
+                                    "Series updated": ", ".join(updated) or "None"})
                 if records:
                     st.dataframe(pd.DataFrame(records), hide_index=True)
                 else:

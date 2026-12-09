@@ -62,6 +62,14 @@ JUMP_FLOOR = {
 }
 
 
+LAG_DAYS = {"monthly": 65, "quarterly": 135, "annual": 225, "event": 120}
+
+
+def is_overdue(frequency, anchor, as_of):
+    age = pd.Timestamp(as_of).date() - pd.Timestamp(anchor).date()
+    return age.days > LAG_DAYS[frequency]
+
+
 def quality_flags(rows, as_of, vintage=None):
     """Review calendar gaps, robust outlier changes and time since the last completed period."""
     series = rows.series.iloc[0]
@@ -86,7 +94,7 @@ def quality_flags(rows, as_of, vintage=None):
             raise ValueError("Fiscal freshness requires the publication vintage")
         anchor = pd.Timestamp(vintage).tz_localize(None).normalize()
     days = (as_of - anchor).days
-    stale = days > {"monthly": 65, "quarterly": 135, "annual": 225, "event": 120}[frequency]
+    stale = is_overdue(frequency, anchor, as_of)
     median = steps.median() if steps.notna().any() else 0.
     mad = (steps - median).abs().median() if steps.notna().any() else 0.
     limit = max(JUMP_FLOOR.get(series, 0.), 6 * 1.4826 * mad)
@@ -123,8 +131,6 @@ def audit_release(data_dir, as_of):
                 key = "GGXWDG_NGDP" if series == "govt_debt" else "GGXCNL_NGDP"
                 vintage = weo["metadata"][key]["PUBLICATION_DATE"]
             meta["validation"] = quality_flags(rows, as_of, vintage)
-            if meta.get("retained_error"):
-                meta["validation"]["stale"] = True
             meta["validation"]["checked_on"] = str(pd.Timestamp(as_of).date())
     if seen != metadata.keys():
         raise ValueError("Metadata and processed series differ")

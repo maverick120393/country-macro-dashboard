@@ -158,7 +158,7 @@
       "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   },
   "india_cpi_linked": {
@@ -532,7 +532,7 @@
       "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   },
   "yield_spread": {
@@ -550,7 +550,7 @@
       "freshness_anchor": "2026-11-30",
       "jump_dates": [],
       "missing_periods": [],
-      "stale": true
+      "stale": false
     }
   }
 }

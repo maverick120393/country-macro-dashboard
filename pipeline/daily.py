@@ -17,7 +17,7 @@ from playwright.sync_api import TimeoutError as BrowserTimeout
 from dashboard.readings import snapshot
 from pipeline.refresh import DATA, read_raw, publish_dataset, refresh_derived
 from pipeline.sources import bls, commerce, imf, mospi, ppac, rbi, ustreasury
-from pipeline.validate import audit_release
+from pipeline.validate import audit_release, is_overdue
 
 # Each source returns its own publisher's responses. Revisions replace the matching vintage.
 ADAPTERS = {
@@ -80,8 +80,12 @@ def refresh_release(directory=DATA, acquire=fetch, run_id=None):
                         failed[name] = f"{type(exc).__name__}: {str(exc).splitlines()[0][:300]}"
                         for key in active:
                             results[key].update(status="retained", error=failed[name])
+                            if hasattr(exc, "dbie_timeouts"):
+                                results[key]["dbie_timeouts"] = exc.dbie_timeouts
                         print(f"{name}: retained previous release ({failed[name]})", flush=True)
                         continue
+                    if name == "india_10y":
+                        results["india_10y"]["dbie_timeouts"] = payload.get("dbie_timeouts", 0)
                     candidate = ADAPTERS[name][1](payload)
                     if set(candidate.metadata) != set(active):
                         raise ValueError(f"{name}: source series identity changed")
@@ -113,6 +117,9 @@ def refresh_release(directory=DATA, acquire=fetch, run_id=None):
                                         source_url=meta[key]["source_url"])
             write_json(stage / "metadata.json", meta)
             audited = audit_release(stage, started[:10])
+            for key, item in results.items():
+                item["stale"] = audited[key]["validation"]["stale"]
+                item["retry_pending"] = bool(audited[key].get("retained_error"))
             write_json(stage / "metadata.json", audited)
             (stage / "processed/readings.json").write_text(snapshot(stage / "processed"))
             from verify.verify_sources import checked_rows
@@ -130,6 +137,9 @@ def refresh_release(directory=DATA, acquire=fetch, run_id=None):
         for key, item in results.items():
             item.update(status="failed" if key in active else "retained", changed=False,
                         rows=previous[key]["rows"], latest_obs=previous[key]["latest_obs"], source_url=previous[key]["source_url"])
+            old = previous[key]
+            item["stale"] = is_overdue(old["frequency"], old["validation"]["freshness_anchor"], started)
+            item["retry_pending"] = key in active or bool(old.get("retained_error")) or bool(item["error"])
             if key in active:
                 item["error"] = str(exc)[:400]
         record.update(status="failed", finished_at_utc=utc(), error=str(exc)[:400])

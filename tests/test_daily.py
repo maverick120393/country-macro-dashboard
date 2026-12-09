@@ -22,7 +22,9 @@ def test_partial_retains_source_and_marks_dependents(tmp_path):
     assert (root / "processed/fx.csv").read_bytes() == before
     metadata = json.loads((root / "metadata.json").read_text())
     for key in ("inr_per_usd", "rer", "oil_inr"):
-        assert metadata[key]["validation"]["stale"]
+        assert metadata[key]["retained_error"]
+        assert run["series"][key]["retry_pending"]
+        assert run["series"][key]["stale"] == metadata[key]["validation"]["stale"]
         assert run["series"][key]["status"] == "retained"
 
 

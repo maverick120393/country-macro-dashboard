@@ -1,6 +1,7 @@
 """Publication styles for the India Macro Monitor."""
 
 import streamlit as st
+import pandas as pd
 
 
 def apply_theme():
@@ -79,6 +80,11 @@ def apply_theme():
       background:var(--st-background-color);border:1px solid var(--rule);color:var(--ink);
       font:.77rem/1.45 system-ui;width:255px;max-height:48vh;overflow:auto;box-shadow:0 5px 16px #0002;}
     .run-status:hover .status-panel,.run-status:focus-within .status-panel {display:block;}
+    .pill.partial,.pill.failed {border-color:#b77c31;}
+    .pill.partial::before,.pill.failed::before {background:#b77c31;}
+    .status-dot.pending {background:#87918f;}
+    .tile-state,.card-state {display:block;font:500 .72rem/1.5 system-ui;}
+    .pending {color:var(--muted);} .tile-state.warn,.card-state.warn {color:var(--accent);}
     .status-panel ul {list-style:none;padding:0;margin:.35rem 0 0;}
     .status-panel li {display:flex;justify-content:space-between;gap:.5rem;margin:0;}
     .kpi-detail {font:600 .69rem/1.4 system-ui;display:block;}
@@ -97,6 +103,7 @@ def apply_theme():
     [class*="st-key-section_"] [data-testid="stDownloadButton"] button {font-size:.8rem;border-radius:.15rem;min-height:1.8rem;}
     [class*="st-key-section_"] [data-testid="stDownloadButton"] p {font-size:.76rem;}
     @media(max-width:720px) {
+      .card-meta {white-space:normal;overflow:visible;overflow-wrap:anywhere;}
       .dates {gap:.45rem;} .dates b {font-size:.74rem;}
       .status-panel {right:0;} .kpi-foot {display:grid;line-height:1.4;}
       .nav-row a + a::before {margin-right:.35rem;} .nav-row {gap:.4rem .3rem;}
@@ -106,6 +113,11 @@ def apply_theme():
 
 
 def publication_chart(fig, unit):
+    # Reserve at least several marker radii on a 390px-wide screen, even in Max history.
+    if fig.layout.xaxis.range:
+        start, end = map(pd.Timestamp, fig.layout.xaxis.range)
+        pad = (end - start) * .045
+        fig.update_xaxes(range=[start - pad, end + pad])
     right = fig.layout.margin.r or 10
     fig.update_layout(height=286, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       margin=dict(t=43, b=25, l=0, r=right), yaxis_title=unit, hovermode="closest",

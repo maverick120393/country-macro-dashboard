@@ -37,10 +37,19 @@ def test_fiscal_projection_boundary_matches_source():
 
 def test_header_handles_partial_run_and_series_states(tmp_path):
     path = tmp_path / "log"
-    path.write_text('{"status":"success","finished_at_utc":"2026-01-01T23:00:00Z"}\n'
-                    '{"status":"partial","series":{"fx":{"status":"failed"}}}\n')
-    stamp, label, states = release_status({"fx": {}, "cpi": {"validation":{"stale":True}}}, path)
+    path.write_text('{"status":"success","finished_at_utc":"2026-01-01T22:00:00Z"}\n'
+                    '{"status":"partial","finished_at_utc":"2026-01-01T23:00:00Z","series":{"fx":{"error":"timeout"}}}\n'
+                    '{"status":"failed","finished_at_utc":"2026-01-02T03:00:00Z","series":{}}\n')
+    metadata = {"fx": {"frequency":"monthly", "retained_error":"timeout",
+                       "validation":{"freshness_anchor":"2025-12-31"}},
+                "cpi":{"frequency":"monthly", "validation":{"freshness_anchor":"2025-06-30"}}}
+    stamp, run, states = release_status(metadata, path, as_of="2026-01-02")
+    assert stamp == pd.Timestamp("2026-01-01T23:00:00Z")
     assert stamp.tz_convert("Asia/Kolkata").day == 2
     assert stamp.tz_convert("America/Chicago").day == 1
-    assert label == "partial" and states == {"fx":"failed", "cpi":"stale"}
+    assert run["status"] == "failed"
+    assert states["fx"].label == "Retry pending"
+    assert states["cpi"].label == "Stale"
+    _, _, later = release_status(metadata, path, as_of="2026-04-01")
+    assert later["fx"].stale and later["fx"].retry_pending
     assert number(-1.234, 1) == "−1.2"

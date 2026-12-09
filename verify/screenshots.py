@@ -2,6 +2,11 @@
 
 import argparse
 import csv
+import json
+import subprocess
+import time
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from io import StringIO
 from math import ceil
 from pathlib import Path
@@ -9,6 +14,60 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 OUT = Path(__file__).resolve().parents[1] / "docs/screenshots"
+
+
+def expected_header():
+    log = OUT.parents[1] / "data/refresh_log.jsonl"
+    runs = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+    finished = max(datetime.fromisoformat(run["finished_at_utc"]) for run in runs
+                   if run["status"] in {"success", "partial"})
+    india = finished.astimezone(ZoneInfo("Asia/Kolkata"))
+    central = finished.astimezone(ZoneInfo("America/Chicago"))
+    central_fmt = "%H:%M CT" if india.date() == central.date() else "%-d %b %Y, %H:%M CT"
+    return runs[-1], f"{india:%-d %b %Y, %H:%M IST} · {central.strftime(central_fmt)}"
+
+
+def confirm_header(surface):
+    run, expected = expected_header()
+    pill = surface.locator(".pill")
+    assert pill.get_attribute("data-run") == run["run_id"]
+    assert expected in surface.locator(".mast-meta").inner_text()
+    assert run["status"] in pill.get_attribute("class").split()
+    return {"run_id": run["run_id"], "displayed_time": expected, "pill": pill.inner_text()}
+
+
+def capture_live_header(browser, url):
+    page = browser.new_page(viewport={"width":1440,"height":1080}, color_scheme="light", device_scale_factor=1)
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=90000)
+        run, _ = expected_header()
+        # Community Cloud wraps the app in an iframe; a standalone deployment owns its main frame.
+        selector = f'.pill[data-run="{run["run_id"]}"]'
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            app = next((frame for frame in page.frames if frame.locator(selector).count()), None)
+            if app:
+                break
+            page.wait_for_timeout(500)
+        else:
+            raise RuntimeError(f"Deployed header did not show expected release {run['run_id']} at {url}")
+        header = confirm_header(app)
+        app.locator(".vintage summary").click()
+        panel = app.locator(".vintage .status-panel")
+        assert panel.is_visible() and panel.locator("li").count() == len(run["series"])
+        app.evaluate("document.fonts.ready")
+        box = panel.bounding_box()
+        bottom = ceil(box["y"] + box["height"] + 16)
+        destination = OUT.parent / "refresh_demo"
+        page.mouse.move(0, 0)
+        page.screenshot(path=destination / "live-header.png",
+                        clip=dict(x=0, y=0, width=1440, height=bottom), animations="disabled")
+        manifest = {"url":page.url, "captured_utc":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "source_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(), **header}
+        (destination / "capture.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+"\n")
+        print(json.dumps(manifest, ensure_ascii=False))
+    finally:
+        page.close()
 
 
 def capture(browser, url, name, width, theme):
@@ -22,6 +81,19 @@ def capture(browser, url, name, width, theme):
         page.evaluate("document.fonts.ready")
         assert page.locator(".stApp").evaluate("(e)=>getComputedStyle(e).backgroundColor") == (
             "rgb(20, 34, 37)" if theme == "dark" else "rgb(250, 248, 243)")
+        confirm_header(page)
+        if name == "mobile":
+            assert page.locator(".card-meta").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1 && getComputedStyle(e).whiteSpace==='normal')")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        clipped = page.locator(".js-plotly-plot:visible").evaluate_all("""plots=>plots.flatMap(p=>{
+            const area=p.querySelector('.nsewdrag')?.getBoundingClientRect();
+            if(!area || !area.width) return [];
+            return [...p.querySelectorAll('.scatterlayer path.point')].filter(el=>{
+                const r=el.getBoundingClientRect();return r.width &&
+                    (r.left < area.left-1 || r.right > area.right+1 || r.top < area.top-1 || r.bottom > area.bottom+1);
+            }).map(el=>el.getAttribute('transform'));
+        })""")
+        assert not clipped, f"Clipped latest-point markers: {clipped}"
         ink = page.locator(".st-key-section_health path.js-line").first.evaluate("(e)=>getComputedStyle(e).stroke")
         assert ink == ("rgb(98, 198, 188)" if theme == "dark" else "rgb(20, 108, 101)"), ink
         labels = page.locator(".st-key-section_health .annotation-text")
@@ -108,11 +180,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8501")
     parser.add_argument("--checkpoint", action="store_true", help="Only desktop light and mobile dark.")
+    parser.add_argument("--live-header", action="store_true", help="Capture the deployed masthead and open data vintage panel.")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for theme in ("light", "dark"):
+        if args.live_header:
+            capture_live_header(browser, args.url)
+        for theme in (() if args.live_header else ("light", "dark")):
             for name, width in (("desktop", 1440), ("mobile", 390)):
                 if args.checkpoint and (name, theme) not in {("desktop", "light"), ("mobile", "dark")}:
                     continue

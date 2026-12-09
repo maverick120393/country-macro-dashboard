@@ -2,6 +2,8 @@
 
 An eight-indicator dashboard for Kellogg FINC-470 International Finance. The Streamlit entry point is `app.py`. The dashboard reads observations from committed files. Data collection runs separately.
 
+[Open India Macro Monitor on Streamlit Cloud](https://country-macro-dashboard.streamlit.app/)
+
 ## Local development on macOS
 
 Run from the repository root.
@@ -35,7 +37,7 @@ Playwright stores Chromium inside the virtual environment with this setting. Set
 
 `dashboard/` holds presentation code. `pipeline/` holds ingestion, transformations and validation. `data/` holds source files, reference inputs and published series. `verify/` and `tests/` hold verification tools and regression tests. `docs/` holds the methodology, verification evidence and deployment instructions.
 
-GitHub Actions tests Python 3.12 on pushes and pull requests. The daily 02:30 UTC refresh and manual dispatch use the same release job. See the [deployment guide](docs/DEPLOY.md), [two hosted refreshes](docs/refresh_demo/README.md), and [source comparisons](docs/verification.md).
+GitHub Actions tests Python 3.12 on pushes and pull requests. The 02:30 and 14:30 UTC refreshes and manual dispatch use the same release job. See the [deployment guide](docs/DEPLOY.md), [two hosted refreshes](docs/refresh_demo/README.md), and [source comparisons](docs/verification.md).
 
 ## Refreshing and validating data locally
 

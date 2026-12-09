@@ -2,6 +2,7 @@
 
 import html
 import re
+from time import sleep
 from datetime import datetime
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
@@ -112,7 +113,9 @@ def fetch_yield():
         raise ValueError("Current RBI Handbook SGL table is missing")
     handbook = {PUBLICATIONS + str(i): fetch_bytes(PUBLICATIONS + str(i)).decode("utf-8-sig")
             for i in dict.fromkeys((*VINTAGES, int(latest[1])))}
-    return {"handbook": handbook, "dbie": fetch_dbie_yield()}
+    timeouts = []
+    rows = fetch_dbie_yield(timeouts)
+    return {"handbook": handbook, "dbie": rows, "dbie_timeouts": len(timeouts)}
 
 
 def parse_yield(document):
@@ -301,22 +304,41 @@ def monthly_fx(tables):
     return dict(zip(averages.index.strftime("%Y-%m-%d"), averages))
 
 
-def fetch_dbie_yield():
+def fetch_dbie_yield(timeouts=None):
+    """Retry a timed-out public report in a fresh browser. Keep validation errors fatal."""
+    from playwright.sync_api import TimeoutError as BrowserTimeout
+
+    for attempt in range(4):
+        try:
+            return _read_dbie_report()
+        except BrowserTimeout as exc:
+            if timeouts is not None:
+                timeouts.append(attempt + 1)
+            if attempt == 3:
+                error = BrowserTimeout(f"DBIE timed out on all four attempts: {exc}")
+                error.dbie_timeouts = attempt + 1
+                raise error from exc
+            delay = 5 * 2**attempt
+            print(f"DBIE attempt {attempt + 1} timed out. Retrying in {delay}s.", flush=True)
+            sleep(delay)
+
+
+def _read_dbie_report():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
-        page.set_default_timeout(90000)
+        page.context.set_default_timeout(180000)
         page.goto(DBIE, wait_until="domcontentloaded")
         search = page.get_by_placeholder("Search", exact=True)
         search.fill("Yield of SGL Transactions")
         search.press("Enter")
-        with page.expect_popup(timeout=120000) as opened:
+        with page.expect_popup(timeout=180000) as opened:
             page.get_by_text(SGL_TITLE, exact=True).click()
         report = opened.value
         frame = report.frame_locator('iframe[name="openDocChildFrame"]')
-        frame.get_by_text(SGL_TITLE, exact=True).first.wait_for(timeout=120000)
+        frame.get_by_text(SGL_TITLE, exact=True).first.wait_for(timeout=180000)
         grid = frame.get_by_text("10 Years", exact=True).first.locator("xpath=ancestor::table[1]")
         rows = grid.evaluate("(table) => Array.from(table.rows, r => Array.from(r.cells, c => c.innerText.trim()))")
         browser.close()

@@ -1,7 +1,7 @@
 """India Macro Monitor reads only the committed release."""
 
 import json
-from datetime import timedelta
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -9,7 +9,7 @@ import streamlit as st
 
 from dashboard.charts import (CPI_CORE_NOTE, dated_marker, fiscal_chart, gdp_chart,
                               inflation_chart, oil_chart, rates_chart)
-from dashboard.components import evidence_sections, card_footer, card_title, indicator_strip, masthead, number
+from dashboard.components import evidence_sections, card_footer as render_footer, card_title, indicator_strip, masthead, number
 from dashboard.theme import apply_theme, publication_chart
 from pipeline.sources.mospi import PORTAL
 from pipeline.sources.ppac import MIX_NOTE, PAGE as PPAC
@@ -52,6 +52,7 @@ data = {f.stem: pd.read_csv(f, parse_dates=["date"]) for f in (DATA / "processed
 metadata = json.loads((DATA / "metadata.json").read_text())
 readings = json.loads((DATA / "processed/readings.json").read_text())
 states = masthead(metadata, DATA)
+card_footer = partial(render_footer, states=states)
 indicator_strip(data, states)
 window = st.segmented_control("History", ["5Y", "10Y", "Max"], default="5Y", key="history") or "5Y"
 
@@ -96,8 +97,10 @@ with policy:
     fig.add_scatter(x=[decision.date], y=[decision.value], mode="markers", name="Repo decision",
                     marker=dict(symbol="circle-open", size=11, line_width=2, color="#B1774D"),
                     hovertemplate="Decision effective %{x|%d %b %Y} · %{y:.2f}%<extra></extra>")
-    fig.layout.xaxis.range = (pd.Timestamp(fig.data[0].x[0]).isoformat(),
-                              (max(decision.date, rates.index[-1]) + timedelta(days=7)).isoformat())
+    fig.add_annotation(x=decision.date, y=decision.value, text=f"{decision.value:.2f}% ({decision.date:%-d %b})",
+                       showarrow=False, xanchor="right", yanchor="bottom", xshift=-8, yshift=8,
+                       bgcolor="rgba(128,128,128,.10)", font_size=11)
+    fig.update_xaxes(range=[pd.Timestamp(fig.data[0].x[0]), max(decision.date, rates.index[-1])])
     render(fig, "% / pp")
     card_footer("policy", "% / pp", "Month-end", [("RBI", rbi_yield), ("MoSPI", PORTAL)], f"{rates.index[-1]:%b %Y}",
                 "Repo less headline CPI", [YIELD_NOTE, f"The real rate uses the month-end repo less the same month’s headline CPI YoY. "
