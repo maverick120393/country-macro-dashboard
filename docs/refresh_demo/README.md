@@ -1,6 +1,15 @@
 # Hosted refresh evidence
 
-Two consecutive manual dispatches exercised the same job used by the 02:30 UTC daily schedule. The complete per-series observations, source URLs and outcomes are in the [refresh log](../../data/refresh_log.jsonl).
+## Primary evidence — scheduled run
+
+[Refresh #6](https://github.com/maverick120393/country-macro-dashboard/actions/runs/48335449493) was triggered by the GitHub Actions **schedule** on December 9, 2026. Acquisition started at 15:23:49 UTC and finished at 15:25:31 UTC. All 24 series succeeded, with zero stale observations and zero retries pending. Only the USD Indian basket crude series recorded a change. The test, validation, source-verification and publish steps also succeeded.
+
+- [Exact log line](scheduled-run.jsonl), copied byte for byte from [line 5 of the committed refresh log](https://github.com/maverick120393/country-macro-dashboard/blob/36f4211/data/refresh_log.jsonl#L5). Run ID `48335449493-1`.
+- [Live Streamlit header](live-header.png) with Data vintage open and its [capture record](capture.json). The header reads **9 Dec 2026, 20:55 IST · 09:25 CT** and **Updated · 24/24 current**.
+
+## Supporting evidence — manual runs
+
+Two consecutive manual dispatches exercised the same refresh job.
 
 | GitHub Actions run | Started UTC | Finished UTC | Data result | Series checked | Series changed |
 |---|---|---|---|---:|---:|
@@ -9,13 +18,8 @@ Two consecutive manual dispatches exercised the same job used by the 02:30 UTC d
 
 The first hosted acquisition produced small floating-point differences from the previous local release. The second run checked all publishers again. Neither run used a mirror. The initial runner setup attempt on Ubuntu 26.04 stopped before acquisition. Both tabulated runs used Ubuntu 24.04.
 
-## Files
+The [unchanged-run record](unchanged-run.json) has `changed: false` for all 24 series in run 48189301293-1. The later [partial-run record](partial-run.json) shows how the dashboard retained the November observations for the India yield, spread and ratio after a DBIE timeout.
 
-- [unchanged-run.json](unchanged-run.json) contains the complete log record for run 48189301293-1. All 24 series have `changed: false`.
-- [partial-run.json](partial-run.json) contains the complete record for run 48193684558-1. The India yield, spread and ratio retained their November observations. All three were within their publication lags.
-- [live-header.png](live-header.png) shows the deployed header with Data vintage open.
-- [capture.json](capture.json) identifies the screenshot source revision, public URL, capture time, displayed refresh time and published run ID.
+Of the four acquisitions up to run 48193684558-1, two recorded a DBIE timeout. The earlier Ubuntu setup failure occurred before acquisition. The workflow is scheduled at 02:30 and 14:30 UTC. DBIE retries wait 5, 10 and 20 seconds.
 
-Of the four logged acquisitions through run 48193684558-1, two recorded a DBIE timeout. The earlier Ubuntu setup failure never reached DBIE. The workflow now runs at 02:30 and 14:30 UTC. A DBIE timeout starts a new browser attempt after 5, 10 and 20 seconds, up to three retries.
-
-The December 9 captures use application commit [e19f9b0](https://github.com/maverick120393/country-macro-dashboard/commit/e19f9b0f88be8cf843a2970056e477a0cd57fe43) and log record `48193684558-1`. Playwright captured the header directly from Streamlit Cloud. The [four full-page captures](../screenshots/) were rendered locally from the same committed code and data. The live header displayed **9 Dec 2026, 05:43 IST · 8 Dec 2026, 18:13 CT** and **Updated · 21/24 current**. The three remaining series were within lag and awaiting a fetch retry.
+The [four full-page dashboard examples](../screenshots/) were rendered from application commit [e19f9b0](https://github.com/maverick120393/country-macro-dashboard/commit/e19f9b0) before Refresh #6. The live header above shows the scheduled release.
