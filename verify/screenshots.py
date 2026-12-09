@@ -55,6 +55,11 @@ def capture_live_header(browser, url):
         app.locator(".vintage summary").click()
         panel = app.locator(".vintage .status-panel")
         assert panel.is_visible() and panel.locator("li").count() == len(run["series"])
+        assert panel.evaluate("""e => {
+            const r=e.getBoundingClientRect();
+            return getComputedStyle(e).backgroundColor === 'rgb(250, 248, 243)' &&
+              e.contains(document.elementFromPoint(r.left+20, r.top+r.height*.5));
+        }"""), "Data vintage must be opaque and above the dashboard"
         app.evaluate("document.fonts.ready")
         box = panel.bounding_box()
         bottom = ceil(box["y"] + box["height"] + 16)

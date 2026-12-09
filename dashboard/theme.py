@@ -16,6 +16,7 @@ def apply_theme():
     [data-testid="stToolbar"] {position:fixed;top:.25rem;right:.35rem;left:auto;width:max-content;opacity:0;pointer-events:none;}
     [data-testid="stToolbar"]:focus-within,[data-testid="stToolbar"]:hover {opacity:1;}
     [data-testid="stToolbar"] button {pointer-events:auto;}
+    .st-key-masthead {position:relative;z-index:10;}
     .st-key-masthead [data-testid="stVerticalBlock"] {gap:.15rem;}
     .st-key-masthead h1 {font:normal clamp(3.4rem,5.8vw,5.8rem)/1.03 var(--serif);
       letter-spacing:-.055em;padding:.25rem 0 .1rem;}
@@ -77,14 +78,15 @@ def apply_theme():
       width:6px;height:6px;margin-right:5px;vertical-align:middle;}
     .status-dot {margin:0 0 0 6px;} .status-dot.warn {background:#b76732;}
     .status-panel {display:none;position:absolute;top:100%;right:0;padding:.85rem;
-      background:var(--st-background-color);border:1px solid var(--rule);color:var(--ink);
-      font:.77rem/1.45 system-ui;width:255px;max-height:48vh;overflow:auto;box-shadow:0 5px 16px #0002;}
+      background:light-dark(#faf8f3,#142225);border:1px solid var(--rule);color:var(--ink);
+      font:.77rem/1.45 system-ui;width:310px;max-height:48vh;overflow:auto;box-shadow:0 5px 16px #0002;}
     .run-status:hover .status-panel,.run-status:focus-within .status-panel {display:block;}
     .pill.partial,.pill.failed {border-color:#b77c31;}
     .pill.partial::before,.pill.failed::before {background:#b77c31;}
     .status-dot.pending {background:#87918f;}
     .tile-state,.card-state {display:block;font:500 .72rem/1.5 system-ui;}
     .pending {color:var(--muted);} .tile-state.warn,.card-state.warn {color:var(--accent);}
+    .status-panel > b {display:block;white-space:normal;}
     .status-panel ul {list-style:none;padding:0;margin:.35rem 0 0;}
     .status-panel li {display:flex;justify-content:space-between;gap:.5rem;margin:0;}
     .kpi-detail {font:600 .69rem/1.4 system-ui;display:block;}
