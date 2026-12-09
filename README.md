@@ -33,9 +33,9 @@ Playwright stores Chromium inside the virtual environment with this setting. Set
 
 ## Repository layout
 
-`dashboard/` holds presentation code. `pipeline/` holds ingestion, transformations and validation. `data/` holds source files, reference inputs and published series. `verify/` and `tests/` hold verification tools and regression tests. `docs/` holds the methodology, verification evidence and deployment instructions as they become available.
+`dashboard/` holds presentation code. `pipeline/` holds ingestion, transformations and validation. `data/` holds source files, reference inputs and published series. `verify/` and `tests/` hold verification tools and regression tests. `docs/` holds the methodology, verification evidence and deployment instructions.
 
-GitHub Actions runs the test suite on Python 3.12 for pushes, pull requests and manual dispatches.
+GitHub Actions tests Python 3.12 on pushes and pull requests. The daily 02:30 UTC refresh and manual dispatch use the same release job. See the [deployment guide](docs/DEPLOY.md), [two hosted refreshes](docs/refresh_demo/README.md), and [source comparisons](docs/verification.md).
 
 ## Refreshing and validating data locally
 
