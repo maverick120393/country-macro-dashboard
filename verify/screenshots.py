@@ -13,7 +13,7 @@ OUT = Path(__file__).resolve().parents[1] / "docs/screenshots"
 
 def capture(browser, url, name, width, theme):
     page = browser.new_page(viewport={"width": width, "height": 920}, color_scheme=theme,
-                            device_scale_factor=1, is_mobile=name == "mobile", has_touch=name == "mobile")
+                            device_scale_factor=1, reduced_motion="reduce", is_mobile=name == "mobile", has_touch=name == "mobile")
     try:
         page.goto(url)
         page.locator(".st-key-csv-oil-inr").wait_for(timeout=90000)
@@ -52,6 +52,15 @@ def capture(browser, url, name, width, theme):
                 button.click()
             rows = list(csv.DictReader(StringIO(download.value.path().read_text(encoding="utf-8-sig"))))
             assert rows and {"date", "series", "value", "units", "source_url"} <= rows[0].keys()
+        for label, sample in (("Methodology & sources","Real GDP growth"), ("Refresh log","US Central"),
+                              ("Verification","Latest and historical source checks")):
+            evidence = page.locator("details").filter(has=page.get_by_text(label, exact=True)).last
+            evidence.locator("summary").click()
+            if label == "Refresh log":
+                assert evidence.locator("[data-testid=stDataFrame]").is_visible()
+            else:
+                assert evidence.get_by_text(sample, exact=True).first.is_visible()
+            evidence.locator("summary").click()
         page.locator(".mast-rule").scroll_into_view_if_needed()
         height = ceil(page.locator(".stMainBlockContainer").bounding_box()["height"]) + 10
         page.set_viewport_size({"width": width, "height": height})
@@ -61,9 +70,22 @@ def capture(browser, url, name, width, theme):
             e=>{const r=e.getBoundingClientRect();return r.left>=-1 && r.right<=innerWidth+1})""")
         assert check, f"Horizontal overflow at {width}px"
         assert page.locator(".st-key-csv-oil-inr").bounding_box()["y"] < height
+        footer = page.locator("[data-testid=stCaptionContainer]").last
+        # Disclosure animations can temporarily inflate the measured page height.
+        # Capture to the settled footer, with the masthead at the top of the viewport.
+        page.evaluate("""async () => {
+            await Promise.allSettled(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity)
+                .map(a => a.finished));
+            document.querySelector('[data-testid="stMain"]').scrollTo(0, 0);
+        }""")
+        footer_box = footer.bounding_box()
+        height = ceil(footer_box["y"] + footer_box["height"] + 28)
+        if height > page.viewport_size["height"]:
+            page.set_viewport_size({"width": width, "height": height})
+        assert page.locator(".mast-rule").bounding_box()["y"] < 50
         path = OUT / f"dashboard-{name}-{theme}.png"
         page.mouse.move(0, 0)
-        page.screenshot(path=path, animations="disabled")
+        page.screenshot(path=path, clip=dict(x=0, y=0, width=width, height=height), animations="disabled")
         assert page.locator(".nav-row a").evaluate_all(
             "items=>items.every(a=>document.getElementById(a.hash.slice(1)))")
         if name == "mobile" and theme == "light":
@@ -76,7 +98,7 @@ def capture(browser, url, name, width, theme):
                 }""", arg=first_year)
                 assert not page.locator("[data-testid=stException]").count()
             page.locator(".st-key-section_health summary").last.click()
-            assert page.get_by_text("Core starts Jan 2015:", exact=False).is_visible()
+            assert page.locator(".st-key-section_health").get_by_text("Core starts Jan 2015:", exact=False).is_visible()
         print(f"{path.name} · {width} × {height}", flush=True)
     finally:
         page.close()

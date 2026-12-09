@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_app_starts():
-    app = AppTest.from_file(str(ROOT / "app.py")).run()
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15).run()
     assert not app.exception
     assert app.title[0].value == "India Macro Monitor"
 

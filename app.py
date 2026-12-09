@@ -1,6 +1,7 @@
 """India Macro Monitor reads only the committed release."""
 
 import json
+from datetime import timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -95,7 +96,8 @@ with policy:
     fig.add_scatter(x=[decision.date], y=[decision.value], mode="markers", name="Repo decision",
                     marker=dict(symbol="circle-open", size=11, line_width=2, color="#B1774D"),
                     hovertemplate="Decision effective %{x|%d %b %Y} · %{y:.2f}%<extra></extra>")
-    fig.update_xaxes(range=[pd.Timestamp(fig.data[0].x[0]), max(decision.date, rates.index[-1])+pd.Timedelta(days=7)])
+    fig.layout.xaxis.range = (pd.Timestamp(fig.data[0].x[0]).isoformat(),
+                              (max(decision.date, rates.index[-1]) + timedelta(days=7)).isoformat())
     render(fig, "% / pp")
     card_footer("policy", "% / pp", "Month-end", [("RBI", rbi_yield), ("MoSPI", PORTAL)], f"{rates.index[-1]:%b %Y}",
                 "Repo less headline CPI", [YIELD_NOTE, f"The real rate uses the month-end repo less the same month’s headline CPI YoY. "
