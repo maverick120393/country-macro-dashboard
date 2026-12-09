@@ -31,8 +31,12 @@ def confirm_header(surface):
     run, expected = expected_header()
     pill = surface.locator(".pill")
     assert pill.get_attribute("data-run") == run["run_id"]
+    assert surface.locator(".mast-sub").text_content() == "Eight indicators, five questions · primary sources · refreshed daily"
     assert expected in surface.locator(".mast-meta").inner_text()
     assert run["status"] in pill.get_attribute("class").split()
+    stale = any(label == "Stale" or label.startswith("Stale ·") for label in surface.locator(".vintage li small").all_text_contents())
+    tone = "amber" if run["status"] == "failed" or stale else "green"
+    assert tone in pill.get_attribute("class").split()
     return {"run_id": run["run_id"], "displayed_time": expected, "pill": pill.inner_text()}
 
 
@@ -42,7 +46,7 @@ def capture_live_header(browser, url):
         page.goto(url, wait_until="domcontentloaded", timeout=90000)
         run, _ = expected_header()
         # Community Cloud wraps the app in an iframe; a standalone deployment owns its main frame.
-        selector = f'.pill[data-run="{run["run_id"]}"]'
+        selector = f'.pill:is(.green, .amber)[data-run="{run["run_id"]}"]'
         deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
             app = next((frame for frame in page.frames if frame.locator(selector).count()), None)

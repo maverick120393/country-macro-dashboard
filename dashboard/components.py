@@ -50,6 +50,10 @@ def release_status(metadata, log_path, as_of=None):
     return stamp, run, states
 
 
+def pill_tone(status, states):
+    return "amber" if status == "failed" or any(state.stale for state in states.values()) else "green"
+
+
 def masthead(metadata, directory):
     stamp, run, states = release_status(metadata, directory / "refresh_log.jsonl")
     time_label = "Awaiting publication"
@@ -61,6 +65,9 @@ def masthead(metadata, directory):
     current = sum(state.style == "current" for state in states.values())
     word = {"failed": "Failed", "unlogged": "Awaiting run"}.get(status, "Updated")
     label = f"{word} · {current}/{len(states)} current"
+    pending = sum(state.retry_pending for state in states.values())
+    if pending:
+        label += f" · {pending} retry pending"
     rows = "".join(f'<li><span>{escape(key.replace("_"," "))}</span><b class="{state.style}">{state.label}</b></li>'
                    for key, state in states.items())
     vintages = "".join(f'<li><span>{escape(k.replace("_", " "))}</span><span><b>{escape(v.get("latest_actual_fy", v["latest_obs"]))}</b>'
@@ -69,12 +76,11 @@ def masthead(metadata, directory):
         st.html('<div class="mast-rule"><span>International Finance</span>'
                 '<span class="course">Kellogg · FINC-470</span></div>')
         st.title("India Macro Monitor")
-        st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions'
-                f'· primary sources · refreshed daily</p><div class="dates"><div>'
+        st.html(f'<div class="mast-meta"><p class="mast-sub">Eight indicators, five questions · primary sources · refreshed daily</p><div class="dates"><div>'
                 f'<small>Last successful refresh</small><b>{time_label}</b></div>'
                 f'<details class="vintage"><summary>Data vintage</summary><div class="status-panel"><b>Latest observation · fiscal series show latest actual</b><ul>{vintages}</ul></div></details>'
                 f'<div class="run-status" tabindex="0" aria-label="Per-series release status">'
-                f'<span class="pill {status}" data-run="{escape(run.get("run_id", ""))}">{escape(label)}</span>'
+                f'<span class="pill {status} {pill_tone(status, states)}" data-run="{escape(run.get("run_id", ""))}">{escape(label)}</span>'
                 f'<div class="status-panel"><b>Series status</b><ul>{rows}</ul></div></div></div></div>')
     return states
 

@@ -81,8 +81,8 @@ def apply_theme():
       background:light-dark(#faf8f3,#142225);border:1px solid var(--rule);color:var(--ink);
       font:.77rem/1.45 system-ui;width:310px;max-height:48vh;overflow:auto;box-shadow:0 5px 16px #0002;}
     .run-status:hover .status-panel,.run-status:focus-within .status-panel {display:block;}
-    .pill.partial,.pill.failed {border-color:#b77c31;}
-    .pill.partial::before,.pill.failed::before {background:#b77c31;}
+    .pill.amber {border-color:#b77c31;}
+    .pill.amber::before {background:#b77c31;}
     .status-dot.pending {background:#87918f;}
     .tile-state,.card-state {display:block;font:500 .72rem/1.5 system-ui;}
     .pending {color:var(--muted);} .tile-state.warn,.card-state.warn {color:var(--accent);}

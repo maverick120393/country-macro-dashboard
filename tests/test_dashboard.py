@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from dashboard.charts import fiscal_chart, gdp_average, gdp_chart, inflation_chart
-from dashboard.components import number, release_status
+from dashboard.components import SeriesState, number, pill_tone, release_status
 
 DATA = Path(__file__).resolve().parents[1] / "data/processed"
 
@@ -53,3 +53,14 @@ def test_header_handles_partial_run_and_series_states(tmp_path):
     _, _, later = release_status(metadata, path, as_of="2026-04-01")
     assert later["fx"].stale and later["fx"].retry_pending
     assert number(-1.234, 1) == "−1.2"
+
+
+@pytest.mark.parametrize(("status", "stale", "pending", "tone"), [
+    ("success", False, False, "green"),
+    ("partial", False, True, "green"),
+    ("partial", True, True, "amber"),
+    ("success", True, False, "amber"),
+    ("failed", False, False, "amber"),
+])
+def test_refresh_pill_tracks_staleness_and_failure(status, stale, pending, tone):
+    assert pill_tone(status, {"yield": SeriesState(stale, pending)}) == tone
