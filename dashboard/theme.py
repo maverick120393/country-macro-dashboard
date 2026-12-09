@@ -66,7 +66,7 @@ def apply_theme():
     }
     .vintage {position:relative;z-index:6;font:600 .76rem system-ui;}
     .vintage summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
-    .vintage[open] .status-panel {display:block;right:0;}
+    .vintage[open] .status-panel {display:block;right:0;top:calc(100% + 18px);}
     @media(max-width:720px) {.vintage[open] .status-panel {position:fixed;left:1rem;right:1rem;top:auto;width:auto;}}
     [class*="st-key-section_"] h2 {text-wrap:balance;}
 

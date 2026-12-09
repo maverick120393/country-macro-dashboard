@@ -62,6 +62,8 @@ def capture_live_header(browser, url):
         }"""), "Data vintage must be opaque and above the dashboard"
         app.evaluate("document.fonts.ready")
         box = panel.bounding_box()
+        time_box = app.locator(".mast-meta .dates > div:first-child b").bounding_box()
+        assert box["y"] >= time_box["y"] + time_box["height"], "Open vintage panel covers the refresh time"
         bottom = ceil(box["y"] + box["height"] + 16)
         destination = OUT.parent / "refresh_demo"
         page.mouse.move(0, 0)

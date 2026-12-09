@@ -98,8 +98,8 @@ with policy:
                     marker=dict(symbol="circle-open", size=11, line_width=2, color="#B1774D"),
                     hovertemplate="Decision effective %{x|%d %b %Y} · %{y:.2f}%<extra></extra>")
     fig.add_annotation(x=decision.date, y=decision.value, text=f"{decision.value:.2f}% ({decision.date:%-d %b})",
-                       showarrow=False, xanchor="right", yanchor="bottom", xshift=-8, yshift=8,
-                       bgcolor="rgba(128,128,128,.10)", font_size=11)
+                       showarrow=True, ax=-45, ay=-48, arrowhead=0, arrowwidth=1, arrowcolor="#B1774D",
+                       standoff=7, bgcolor="#142225" if st.context.theme.type == "dark" else "#FAF8F3", font_size=11)
     fig.update_xaxes(range=[pd.Timestamp(fig.data[0].x[0]), max(decision.date, rates.index[-1])])
     render(fig, "% / pp")
     card_footer("policy", "% / pp", "Month-end", [("RBI", rbi_yield), ("MoSPI", PORTAL)], f"{rates.index[-1]:%b %Y}",
