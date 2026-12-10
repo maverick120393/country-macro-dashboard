@@ -176,3 +176,4 @@ date,series,value,units,frequency,source,source_url,transformation_notes
 2026-08-01,us_cpi_u,334.98,1982–84=100,monthly,Bureau of Labor Statistics,https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026,"CPI-U, US city average, all items, unadjusted."
 2026-09-01,us_cpi_u,336.94,1982–84=100,monthly,Bureau of Labor Statistics,https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026,"CPI-U, US city average, all items, unadjusted."
 2026-10-01,us_cpi_u,337.511,1982–84=100,monthly,Bureau of Labor Statistics,https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026,"CPI-U, US city average, all items, unadjusted."
+2026-11-01,us_cpi_u,336.04,1982–84=100,monthly,Bureau of Labor Statistics,https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=2022&endyear=2026,"CPI-U, US city average, all items, unadjusted."
